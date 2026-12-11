@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 import random
 import subprocess
 import sys
@@ -156,6 +157,9 @@ class SafetyFilter:
 
     def check(self, action: list[float], state: list[float]) -> list[float]:
         out = list(action)
+        if any(not math.isfinite(float(value)) for value in out):
+            self.stopped = True
+            return out
         changed = False
         for i, (lo, hi) in enumerate(self.limits):
             if i >= len(out):
@@ -165,6 +169,12 @@ class SafetyFilter:
                 out[i], changed = clamped, True
             if i < len(state) and abs(out[i] - state[i]) > self.max_step:
                 self.stopped = True
+        # Panthera policy vectors contain six arm joints followed by a normalized
+        # gripper qpos (1=open, 0=closed). Keep the actuator command in range.
+        if len(out) > 6:
+            gripper = min(max(out[6], 0.0), 1.0)
+            if gripper != out[6]:
+                out[6], changed = gripper, True
         self.interventions += changed
         return out
 
