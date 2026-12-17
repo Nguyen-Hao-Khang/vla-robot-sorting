@@ -1,18 +1,26 @@
-\usepackage[a4paper,margin=2.5cm]{geometry}
-\usepackage[utf8]{vietnam}
+\usepackage[a4paper,left=3cm,right=2cm,top=2cm,bottom=2cm,
+            headheight=27pt,headsep=9pt,footskip=17pt]{geometry}
+\usepackage{iftex}
+\ifPDFTeX
+  % Legacy CI preview. Use XeLaTeX with Times New Roman for submission.
+  \usepackage[utf8]{vietnam}
+\else
+  \usepackage{fontspec}
+  \setmainfont{Times New Roman}
+\fi
 \usepackage{amsmath,amssymb,bm}
 \usepackage{graphicx,float}
 \usepackage{array,tabularx,multirow,booktabs}
 \usepackage{caption,subcaption}
 \usepackage{xcolor}
 \usepackage{listings}
-\usepackage[lined,boxed,commentsnumbered]{algorithm2e}
 \usepackage{enumitem}
 \usepackage{fancyhdr,lastpage}
 \usepackage{setspace,indentfirst}
 \usepackage{tikz}
 \usepackage{titlesec,tocloft}
 \usepackage[hidelinks]{hyperref}
+\urlstyle{same}
 \usepackage[
  sort=none,
  abbreviations,

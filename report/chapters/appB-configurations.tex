@@ -1,0 +1,42 @@
+\section{Cấu hình huấn luyện và tái lập}
+\label{app:configs}
+
+\subsection{Lần tinh chỉnh SmolVLA cuối}
+Lượt huấn luyện dùng LeRobot tại commit \texttt{e581c1d}, kèm một bản vá cho phép SmolVLA dùng hai nhóm tốc độ học. Các tham số khác với mặc định được liệt kê dưới đây.
+
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,breaklines=true]
+--policy.path=lerobot/smolvla_base
+--policy.empty_cameras=1
+--rename_map={
+  "observation.images.wrist": "observation.images.camera1",
+  "observation.images.workspace": "observation.images.camera2"}
+--policy.freeze_vision_encoder=false
+--policy.train_expert_only=false
+--policy.optimizer_lr=1e-4
+--policy.optimizer_lr_vlm=1e-5
+--dataset.image_transforms.enable=true
+--dataset.image_transforms.max_num_transforms=3
+  brightness [0.7, 1.3]   contrast [0.7, 1.3]
+  saturation [0.6, 1.4]   hue [-0.03, 0.03]   sharpness [0.5, 1.5]
+--steps=12000 --batch_size=32 --save_freq=2000
+GPU: NVIDIA A100 80 GB
+\end{lstlisting}
+
+Tập dữ liệu ghép được tạo từ năm tập nguồn ở Bảng~\ref{tab:e2e-datasets} bằng hàm gộp tập dữ liệu của LeRobot. Tệp \texttt{meta/sources.json} trong tập ghép ghi danh sách nguồn.
+
+\subsection{Nhánh dự đoán tư thế của hệ phân rã}
+\noindent\begin{tabularx}{\linewidth}{@{}p{.25\linewidth}X@{}}
+\toprule
+Bộ trích đặc trưng & bộ mã hóa SmolVLA delta-EEF, giữ cố định \\
+Bộ tối ưu & AdamW, tốc độ học $2\times10^{-3}$, suy giảm $0{,}02$ \\
+Batch, cắt gradient & 16; chuẩn 3,0 \\
+Hàm mất mát & entropy chéo (chọn vùng) + $0{,}5\times$ Smooth L1 ($\beta=0{,}6$; trọng số 1,5/1,5/1,0 vị trí, 0,45 hướng) \\
+ & + $0{,}65\times$ entropy chéo nhị phân (thuộc tính phụ) \\
+Dữ liệu & 67 mẫu khớp tham số, 14 mẫu chọn checkpoint, 80 mẫu giữ riêng \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Mã nguồn và minh chứng}
+Mã nguồn của bản sao số, lớp an toàn, công cụ huấn luyện và hệ phân rã nằm trong kho mã của dự án (\url{https://github.com/Nguyen-Hao-Khang/vla-robot-sorting}). Mã của hệ phân rã ở thư mục \texttt{tools/modular} trùng từng byte với bản đã chạy các phiên trong Mục~\ref{sec:results}; tệp \texttt{EVALUATED.sha256} trong thư mục này khớp với tệp \texttt{IMPLEMENTATION.sha256} mà mỗi phiên ghi lại.
+
+Minh chứng được công bố công khai ở hai nơi. Bộ dữ liệu minh chứng (\url{https://huggingface.co/datasets/vla-robot-sorting/vla-robot-sorting-evidence}) gồm bản ghi của sáu phiên đánh giá dùng trong báo cáo, bộ công cụ để chạy lại các bộ kịch bản, notebook phân tích cùng dữ liệu của nó, và các notebook huấn luyện trên Colab. Mỗi tệp nén được đặt tên theo ngày và nội dung phiên; bên trong vẫn giữ tên thư mục gốc để đối chiếu với nhật ký. Thư mục Google Drive (\url{https://drive.google.com/drive/folders/1XNb0ZQDAFpIUJn1bMVvky85A24rWea5P}) chứa các notebook huấn luyện SmolVLA và Evo-1 để mở trực tiếp trên Colab.

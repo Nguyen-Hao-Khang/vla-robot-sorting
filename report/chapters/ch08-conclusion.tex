@@ -1,0 +1,96 @@
+\section{Kết luận và kế hoạch giai đoạn tiếp theo}
+\label{sec:conclusion}
+
+Các chương trước cho hai kết quả trái chiều: hệ phân rã chạy được từ câu lệnh tới vị trí cuối của vật, còn mô hình VLA đầu cuối gắp được vật nhưng hiếm khi chọn đúng vật. Để biết đồ án đã đi được đến đâu, nhóm đặt các kết quả này cạnh năm yêu cầu của đề tài và bốn câu hỏi nghiên cứu ở Chương~\ref{sec:introduction}. Phần còn lại của chương dựa trên đối chiếu đó để rút ra bài học, nêu hạn chế và lập kế hoạch chuyển hệ thống sang Panthera-HT thật.
+
+\subsection{Kết luận}
+Đồ án đã xây dựng bản sao số của trạm phân loại Panthera-HT với hai camera, lớp an toàn và bộ đánh giá tái lập được theo seed, rồi dùng bản sao này để thử hai cách đưa mô hình VLA vào bài toán phân loại theo câu lệnh tiếng Việt và tiếng Anh. Bảng~\ref{tab:requirements-status} đối chiếu năm yêu cầu của đề tài với kết quả đạt được và mức độ hoàn thành.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Đối chiếu năm yêu cầu của đề tài với kết quả đạt được.}
+\label{tab:requirements-status}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.24\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{.17\linewidth}@{}}
+\toprule
+\textbf{Yêu cầu} & \textbf{Kết quả} & \textbf{Mức độ} \\
+\midrule
+Nghiên cứu VLA và mô hình nền tảng đa phương thức & Chương~\ref{sec:background} khảo sát các nhánh VLA từ RT-1 tới SmolVLA, các bộ mã hóa thị giác--ngôn ngữ, cách sinh hành động theo đoạn và kiến trúc phân rã. Phép sàng lọc ở Chương~\ref{sec:e2e} chọn SmolVLA theo ràng buộc bộ nhớ và độ trễ của phần cứng nhóm có. & Hoàn thành \\
+Khảo sát Panthera-HT, giao thức điều khiển và camera & Mục~\ref{sec:hardware} và~\ref{sec:cameras} mô tả chuỗi động học từ URDF, đường lệnh SDK và ROS~2, lớp an toàn hai hồ sơ và quy trình hiệu chuẩn. & Một phần: mới kiểm chứng trong mô phỏng \\
+Triển khai và tinh chỉnh VLA & SmolVLA tinh chỉnh đầu cuối hoàn thành tối đa 5/60 lượt trên tập giữ riêng; mô hình gắp được vật ở 27--35/60 lượt nhưng chọn đúng vật ở 9--10/60 lượt. Bộ mã hóa SmolVLA được dùng lại trong nhánh dự đoán tư thế (pose head) của hệ phân rã. & Một phần: lần tinh chỉnh cuối không đạt tiêu chí đặt trước \\
+Ứng dụng phân loại tích hợp với tay máy & Hệ phân rã gồm bộ luật song ngữ, bộ thuộc tính, nhánh dự đoán tư thế trên bộ mã hóa SmolVLA và động học nghịch, chạy được từ câu lệnh tới vị trí cuối của vật. & Hoàn thành trong mô phỏng \\
+Đánh giá & Trên 162 lượt nghiệm thu, hệ phân rã hoàn thành 50/60 lệnh đơn, 13/30 lượt ở cảnh biến thiên, 11/30 lệnh gom, 4/12 lượt ở cảnh đông và từ chối đúng 29/30 lệnh không thực hiện được. Thay nhánh dự đoán tư thế bằng tư thế hình học làm số lệnh đơn đạt giảm từ 51/60 xuống 42/60 ($p=0{,}035$). Bộ thuộc tính sau thích nghi hoàn thành 26/30 lượt ghép cặp, so với 5/30 của bộ gốc. & Hoàn thành trong mô phỏng; chưa có lượt thật \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Hai yêu cầu chỉ đạt một phần, mỗi yêu cầu vì một lý do riêng. Yêu cầu về Panthera-HT phụ thuộc vào thiết bị, nên toàn bộ phần giao tiếp và hiệu chuẩn mới dừng ở đặc tả và mô phỏng. Yêu cầu tinh chỉnh VLA đã được thực hiện qua nhiều vòng, nhưng mô hình đầu cuối chưa đạt tỷ lệ thành công đủ dùng. Lần tinh chỉnh cuối, dùng dữ liệu ghép cặp và mở băng bộ mã hóa, được thiết kế để kiểm tra trực tiếp chẩn đoán ở Mục~\ref{sec:e2e-diagnosis} và đã được đánh giá, nhưng không đạt tiêu chí đặt trước (Mục~\ref{sec:rq-answers}).
+
+Đặt hai hướng tiếp cận cạnh nhau, nhóm rút ra kết luận chính của đồ án: với dữ liệu mô phỏng từ một bộ chuyên gia và tài nguyên tính toán hiện có, khâu chọn vật theo câu lệnh cần được giám sát trực tiếp; để mô hình tự suy ra khâu này từ quỹ đạo là chưa đủ. Hệ phân rã học khâu chọn từ nhãn thuộc tính và hoàn thành lệnh đơn với độ tin cậy cao hơn rõ rệt so với mô hình đầu cuối; khoảng Wilson của hai bên không chồng lấn (Mục~\ref{sec:results-compare}). Đổi lại, hệ phân rã chỉ hiểu các câu lệnh nằm trong từ điển và mẫu câu do nhóm viết.
+
+\subsection{Trả lời câu hỏi nghiên cứu}
+\label{sec:rq-answers}
+\paragraph*{Câu hỏi 1 (VLA đầu cuối có chọn đúng vật theo câu lệnh không, nếu không thì lỗi ở khâu nào).} Chưa, với các cấu hình đã đánh giá, và lỗi nằm ở khâu dùng câu lệnh để chọn vật chứ không ở khâu gắp. Checkpoint tốt nhất (c4b) chỉ hoàn thành 4/60 lượt trên tập TEST seed 10, dù gắp được vật ở 35/60 lượt; vật đầu tiên được nâng chỉ đúng vật đích ở 9/60 lượt (Bảng~\ref{tab:e2e-rounds}). Tính riêng trong các lượt gắp được, tỷ lệ chọn đúng không cao hơn mức chọn ngẫu nhiên trong cảnh ba đến bốn vật. Hai quan sát khác củng cố chẩn đoán này: ACT, vốn không nhận câu lệnh, cũng chọn đúng ở mức tương đương (7/30), và kết quả tiếng Anh với tiếng Việt gần như nhau dù bộ tách từ xử lý hai ngôn ngữ rất khác nhau (Mục~\ref{sec:e2e-diagnosis}). Vòng thử biểu diễn delta-EEF không chọn đúng vật ở lượt nào trong 38 lượt, dù đường thực thi đã được kiểm bằng phép phát lại, nên giao diện hành động không phải nguyên nhân chính. Lần tinh chỉnh cuối, mở băng bộ mã hóa và dùng dữ liệu ghép cặp, cũng không thay đổi câu trả lời: mô hình hoàn thành 5/60 lượt, và tỷ lệ chọn đúng trong các lượt gắp được ($10/27$) nằm đúng mức ngẫu nhiên của các cảnh, nên không đạt tiêu chí đặt trước (Bảng~\ref{tab:e2e-final}). Câu trả lời ``chưa'' vẫn có giới hạn: lượt huấn luyện này mới đi qua chưa tới nửa tập dữ liệu, nên phép đo chưa loại trừ khả năng một lượt dài hơn cho kết quả khác.
+
+\paragraph*{Câu hỏi 2 (tỷ lệ hoàn thành thay đổi thế nào giữa các nhóm lệnh và cảnh).} Trong mô phỏng, câu hỏi này đã có câu trả lời định lượng. Hệ phân rã hoàn thành 50/60 lệnh đơn và từ chối đúng 29/30 lệnh không thực hiện được; ở các nhóm khó, tỷ lệ giảm xuống 13/30 với cảnh biến thiên, 11/30 với lệnh gom và 4/12 với cảnh đông (Bảng~\ref{tab:live-acceptance}), và khoảng Wilson của cả ba nhóm khó đều không chồng lấn với khoảng của lệnh đơn. Vì mỗi nhóm thay đổi cùng lúc số vật, điều kiện ảnh và số lần gắp, câu trả lời dừng ở mức tổ hợp điều kiện nào khó; yếu tố nào gây khó, cũng như thứ hạng giữa ba nhóm khó, vẫn chưa xác định được.
+
+\paragraph*{Câu hỏi 3 (kết quả giảm ở khâu chọn vùng, khi nhấc vật hay ở trạng thái cuối).} Một phần. Bộ chấm theo pha xác định được pha đầu tiên xuất hiện sai khác, và cho thấy hai kiểu suy giảm khác nhau rõ (Bảng~\ref{tab:live-stages}). Với lệnh gom, 29/30 lượt chọn đúng cả vùng vật và vùng khay ở lần đầu nhưng chỉ 11/30 lượt hoàn tất; phần lớn tổn thất vì vậy xảy ra sau lần chọn đầu, chủ yếu do tay máy chưa nhấc đủ hai vật. Với lệnh đơn, chọn đúng ở lần đầu gần như đủ để hoàn thành, còn mọi lượt chọn sai ít nhất một vùng đều thất bại. Cảnh biến thiên và cảnh đông thì mất phần lớn số lượt ngay ở khâu chọn vùng. Phần chưa trả lời được là cơ chế của từng loại lỗi: các số đếm cho biết lượt dừng ở đâu, còn việc quy lỗi cho khâu phân biệt các vật, cho hiệu chuẩn ảnh hay cho thay đổi bố cục cần các phép so giữ cố định những yếu tố còn lại (Mục~\ref{sec:experiments}).
+
+\paragraph*{Câu hỏi 4 (ảnh hưởng của việc thay bộ thuộc tính RGB và của việc diễn đạt lại).} Đã trả lời được với bộ thuộc tính, mới trả lời một phần với cách diễn đạt. Trên 30 bố cục ghép cặp, bộ thuộc tính thích nghi hoàn thành 26/30 lượt so với 5/30 của bộ gốc, và kiểm định McNemar chính xác cho $p=9{,}54\times10^{-7}$ (Bảng~\ref{tab:rgb-pairs}). Đây là hiệu của cả cấu hình trên các bố cục tái dựng: ảnh đầu của hai lượt trong cặp không trùng hoàn toàn, và cơ chế chọn thay đổi cùng lúc với thông tin đầu vào. Với cách diễn đạt, khi so câu lệnh giữ riêng với câu theo mẫu huấn luyện trên cùng cảnh, có 7 cặp chỉ câu giữ riêng đạt và 2 cặp chỉ câu theo mẫu đạt (Bảng~\ref{tab:wording-pairs}), cùng chiều ở cả tiếng Anh lẫn tiếng Việt; nhưng 60 cặp này chỉ đến từ 30 bố cục và số cặp bất đồng quá ít, nên chưa khẳng định được một hướng chênh lệch. Một câu hỏi gần với câu hỏi này nhưng khác về bản chất, là hệ thống có phản ứng đúng khi đích thay đổi trên cùng một ảnh hay không, mới được kiểm ở mức thành phần ngoại tuyến (21/38 cặp đúng vật cho cả hai câu, 8/38 cặp đúng cả vật lẫn khay) và chưa được đo trên ứng dụng tích hợp.
+
+\subsection{Bài học rút ra}
+Chuỗi vòng huấn luyện mô hình đầu cuối để lại ba bài học về cách chọn và đọc phép đo. (1) Sai số ngoại tuyến chỉ nên dùng để loại mô hình, không dùng để chọn mô hình cho vòng kín. SmolVLA seed-1 có sai số khớp trên cả episode đã học lẫn episode chưa thấy thấp hơn rõ mức cơ sở giữ nguyên tư thế, nhưng gần như không hoàn thành lượt vòng kín nào (Mục~\ref{sec:e2e}); trong đồ án, chỉ số ngoại tuyến chỉ đủ để loại Evo-1, mô hình có sai số cao hơn cả mức cơ sở. (2) Mỗi lượt vòng kín cần được ghi ít nhất ba cột: gắp được vật, vật đầu tiên được nâng có thuộc tập đích hay không, và hoàn thành. Chỉ với tỷ lệ hoàn thành của c4b, nhóm không phân biệt được mô hình ``không biết gắp'' với mô hình ``không dùng câu lệnh''; hai cột còn lại mới chỉ ra lỗi nằm ở khâu chọn. (3) Mỗi giả thuyết cần một phép kiểm loại trừ riêng, và tiêu chí đạt phải được ghi trước khi chạy. Phép phát lại quỹ đạo chuyên gia trước huấn luyện xác nhận đường thực thi delta-EEF, nên việc mô hình vòng 3 vẫn chọn sai vật đủ để loại giả thuyết lỗi nằm ở giao diện hành động. Theo cùng nguyên tắc, lượt mở băng ở vòng 4 chưa được đánh giá vòng kín nên không được tính là bằng chứng, còn lần tinh chỉnh cuối được chấm theo tiêu chí đã đặt từ trước.
+
+Quá trình xây dựng hệ phân rã cho thêm hai bài học về thiết kế. (4) Khi dữ liệu ít, khâu khó nhất nên có nhãn giám sát riêng. Trong dữ liệu đầu cuối, mỗi bố cục thường chỉ đi kèm một câu lệnh, nên mô hình có thể giảm hàm mất mát mà không cần dùng đến câu lệnh; bộ thuộc tính của hệ phân rã thì được học trực tiếp từ nhãn màu, hình dạng và kích cỡ, nên khâu chọn vật không phụ thuộc vào việc mô hình tự phát hiện vai trò của câu lệnh. (5) Các lượt thất bại nên được lưu đủ để dùng lại làm dữ liệu phát triển. Ảnh của lần chạy trước thích nghi, phần lớn dừng trước khi tay máy chuyển động, đã được chia theo bố cục bằng mã băm thành tập khớp và tập chọn trọng số rồi dùng để thích nghi bộ thuộc tính; phép đối chứng ghép cặp trên bộ nghiệm thu mới là phép đo độc lập cho bước này.
+
+Quá trình đánh giá cho hai bài học cuối, về phương pháp. (6) Lệnh nhiều bước phải được chấm theo trạng thái cuối của toàn bộ vật đích, lấy hợp các vật đã nhấc qua mọi lần thao tác, chứ không theo lần chọn đầu hay lời tự báo của hệ thống; với lệnh gom, chấm lần chọn đầu sẽ che mất phần lớn tổn thất. (7) Mỗi phép so ghép cặp cần ghi lại điểm xuất phát của từng cặp, gồm mã băm và sai khác của ảnh đầu, và ghi rõ mỗi bố cục góp bao nhiêu cặp. Tọa độ vật trùng khớp chưa bảo đảm hai ảnh đầu giống nhau; chính bản ghi mã băm cho từng cặp đã cho thấy kết luận của phép đối chứng RGB chỉ đứng ở mức bố cục tái dựng.
+
+\subsection{Hạn chế}
+\label{sec:limitations}
+\paragraph*{Chưa có kết quả trên thiết bị thật.} Mọi số liệu định lượng trong báo cáo đều thu từ mô phỏng. Ma sát, độ rơ cơ khí, độ trễ của đường USB--CAN FD, nhiễu và cân bằng trắng của camera thật chưa được đo, trong khi đây chính là những yếu tố mô phỏng khó tái hiện. Vì vậy, báo cáo không đưa ra kết luận nào về hiệu năng sau khi chuyển sang thiết bị thật.
+
+\paragraph*{Phạm vi ngôn ngữ của hệ phân rã.} Bộ phân tích câu lệnh dựa trên luật chỉ hiểu các từ có trong từ điển và các mẫu câu đã định nghĩa. Những câu dùng từ đồng nghĩa mới, mô tả quan hệ không gian giữa các vật, chứa phủ định hoặc gồm chuỗi hành động đều bị từ chối. Hệ quả của giới hạn này thể hiện rõ ở phiên nhập lệnh trực tiếp, nơi phần lớn lệnh đơn mới dừng trước chuyển động vì không tìm thấy vật phù hợp hoặc câu nằm ngoài mẫu (Mục~\ref{sec:operator-rehearsal}).
+
+\paragraph*{Phụ thuộc vào ảnh tham chiếu và nhãn mô phỏng.} Vùng ứng viên được tách bằng sai khác màu so với ảnh bàn trống, còn nhãn thuộc tính được sinh từ trạng thái mô phỏng. Khi chuyển sang thiết bị thật, nhóm phải chụp lại ảnh tham chiếu và gán nhãn thuộc tính trên ảnh thật. Nhánh dự đoán tư thế cũng chỉ học từ 67 mẫu, nên hệ thống dựa nhiều vào phần hiệu chỉnh hình học viết tay cho ba loại vật; khả năng mở rộng sang vật mới vì thế cũng bị giới hạn.
+
+\paragraph*{Dữ liệu minh họa từ một bộ chuyên gia.} Mọi quỹ đạo huấn luyện đều đến từ cùng một bộ chuyên gia lập trình sẵn, nên phân phối chuyển động hẹp. Bộ chuyên gia cũng thất bại ở một phần cảnh khó, khiến dữ liệu phủ kém các bố cục đông.
+
+\paragraph*{Thống kê.} Khoảng Wilson giả định các lượt độc lập, trong khi các lượt trong cùng nhóm dùng chung bộ vật, khay và quy tắc sinh cảnh, nên khoảng thực tế có thể rộng hơn. Trong các phép so ghép cặp mà mỗi bố cục được chạy bằng cả hai ngôn ngữ, 60 cặp chỉ ứng với 30 bố cục; kiểm định coi 60 cặp là độc lập vì vậy chỉ cho giá trị $p$ xấp xỉ (Mục~\ref{sec:protocol}). Hai hướng tiếp cận cũng được đo trên các tập cảnh khác nhau; phép so trực tiếp có kiểm soát chỉ thực hiện trên bộ khối gỗ và trong phép đối chứng RGB.
+
+\subsection{Kế hoạch giai đoạn tiếp theo}
+\label{sec:next-stage}
+Các hạn chế trên dẫn tới hai mục tiêu cho giai đoạn tiếp theo, ứng với việc chưa có số liệu trên thiết bị thật và khoảng cách giữa hai hướng ở khâu chọn vật. Mục tiêu thứ nhất là chuyển hệ phân rã sang Panthera-HT thật và đo lại theo cùng giao thức, để biết các con số mô phỏng còn giữ được đến đâu. Mục tiêu thứ hai là tiếp tục hướng đầu cuối với dữ liệu thật và dữ liệu ghép cặp, nhằm thu hẹp khoảng cách với hệ phân rã ở khâu chọn vật. Bảng~\ref{tab:stage2-plan} liệt kê đầu việc, người phụ trách, thời gian và kết quả mong đợi; Hình~\ref{fig:stage2-gantt} trình bày tiến độ theo tuần, tính từ tuần thiết bị được bàn giao.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Kế hoạch giai đoạn tiếp theo. Tuần tính từ khi nhận thiết bị.}
+\label{tab:stage2-plan}
+\begin{tabularx}{\linewidth}{@{}p{.03\linewidth}>{\raggedright\arraybackslash}p{.27\linewidth}p{.13\linewidth}p{.08\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{\#} & \textbf{Đầu việc} & \textbf{Phụ trách} & \textbf{Tuần} & \textbf{Kết quả mong đợi và tiêu chí nghiệm thu} \\
+\midrule
+1 & Kết nối SDK và ROS~2, đối chiếu thứ tự khớp, đơn vị, kẹp & Khang, Phúc & 1--2 & Biên bản quy ước; sai số giữa trạng thái đọc và URDF dưới 1° tại 10 tư thế biết trước \\
+2 & Kiểm tra lớp an toàn và dừng khẩn cấp trên thiết bị & Phúc & 2--3 & Bộ lọc từ chối đúng 100\% lệnh thử vượt giới hạn; đo thời gian dừng \\
+3 & Đo độ trễ lệnh--phản hồi và tần số điều khiển thực tế & Khang & 3 & Phân bố độ trễ p50/p95; chọn nhịp điều khiển cho hồ sơ thật \\
+4 & Hiệu chuẩn nội tại, ngoại tại hai camera; ảnh tham chiếu bàn & Huy, Phúc & 2--4 & Sai số chiếu lại dưới 0,5 pixel; sai số tại điểm bàn độc lập dưới 5~mm \\
+5 & Chạy hệ phân rã trên ảnh thật, chưa chuyển động & Cả nhóm & 4--5 & Tỷ lệ chọn đúng vật và khay trên ít nhất 60 ảnh thật có nhãn \\
+6 & Gắp--đặt có giám sát, bố cục thưa rồi gom và cảnh đông & Cả nhóm & 5--8 & 60 lượt lệnh đơn và 30 lượt gom theo giao thức của Mục~\ref{sec:protocol}; so với mô phỏng trên cùng bố cục \\
+7 & Thu dữ liệu thật trên một tay máy: hệ phân rã làm bộ chuyên gia có người giám sát, bổ sung dạy bằng tay & Huy, Phúc & 5--9 & 30--50 episode thật có câu lệnh ghép cặp, ghi rõ nguồn của từng episode \\
+8 & Tinh chỉnh SmolVLA trên dữ liệu trộn mô phỏng và thật & Khang, Phúc & 9--11 & Tỷ lệ chọn đúng vật vượt mức ngẫu nhiên trên tập giữ riêng thật \\
+9 & Mở rộng bộ câu lệnh do người viết, có quan hệ không gian & Huy & 6--10 & Ít nhất 100 câu do 5--6 người viết, tách tập phát triển và kiểm tra \\
+10 & Tổng hợp, so sánh mô phỏng và thật; viết báo cáo giai đoạn 2 & Cả nhóm & 12--14 & Báo cáo có khoảng tin cậy và phép so ghép cặp mô phỏng--thật \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=.9\linewidth]{diagrams/stage2-gantt.pdf}
+\caption[Tiến độ dự kiến theo tuần của giai đoạn tiếp theo]{Tiến độ dự kiến theo tuần của giai đoạn tiếp theo, tính từ khi nhận thiết bị.}
+\label{fig:stage2-gantt}
+\end{figure}
+
+Thứ tự các đầu việc tuân theo ba ràng buộc an toàn và đo lường. Không phát lệnh chuyển động nào trước khi quy ước khớp và lớp an toàn được xác nhận (việc 1--2), vì một sai lệch về thứ tự khớp hay đơn vị có thể làm tay máy chuyển động ngoài dự kiến. Không đánh giá gắp--đặt trước khi hiệu chuẩn camera đạt tiêu chí (việc 4), vì sai số quy chiếu sẽ lẫn vào kết quả thao tác. Hệ phân rã được chạy trên ảnh thật trước khi cho tay máy chuyển động (việc 5), để tách sai khác về ảnh khỏi sai khác về tiếp xúc. Nếu một đầu việc chưa đạt tiêu chí, các đầu việc phụ thuộc lùi sang tuần sau. Việc thu dữ liệu (việc 7) được thiết kế cho trường hợp phòng thí nghiệm chỉ có một tay Panthera-HT, nên không dùng cặp tay leader--follower. Hệ phân rã, sau khi đạt tiêu chí ở việc 6, đóng vai bộ chuyên gia giống như bộ chuyên gia mô phỏng ở Chương~\ref{sec:e2e}: nó thực hiện lệnh trên tay máy thật dưới sự giám sát của một thành viên, và chỉ những lượt đạt mới được giữ làm dữ liệu. Với những thao tác hệ phân rã chưa làm được, nhóm dạy bằng tay nếu chế độ mô-men của thiết bị cho phép bù trọng lực; nếu không, các thao tác này được để lại cho giai đoạn sau. Vì dữ liệu từ hệ phân rã mang theo cách chọn vật của chính nó, mỗi episode được ghi rõ nguồn để phép đánh giá ở việc 8 so được hai nguồn dữ liệu. Dữ liệu dùng để điều chỉnh hệ thống trên thiết bị thật được tách khỏi dữ liệu dùng để đánh giá ngay từ khi thu, theo cùng nguyên tắc phân chia theo bố cục đã áp dụng trong mô phỏng.
+
+Giai đoạn tiếp theo xoay quanh một câu hỏi nghiên cứu chính: khi có dữ liệu ghép cặp và dữ liệu thật, khoảng cách giữa VLA đầu cuối và hệ phân rã ở khâu chọn vật thu hẹp đến mức nào. Câu trả lời sẽ quyết định ứng dụng cuối cùng nên giữ kiến trúc phân rã hay chuyển dần các khâu viết tay sang mô hình học được.
