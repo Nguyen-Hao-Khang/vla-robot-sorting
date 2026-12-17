@@ -52,7 +52,8 @@ HOUSEHOLD_CATEGORIES = {
     "numbered box": ("numbered box", "hộp có in số"),
     "bottle": ("bottle", "chai nước"),
 }
-FAMILIES = ("blocks", "kit", "household")
+HOUSEHOLD_FAMILIES = ("household", "household-v0")
+FAMILIES = ("blocks", "kit", *HOUSEHOLD_FAMILIES, "kit-v0")
 # Bottles come in two sizes; real bottles are wider than the gripper opens, so they are
 # grasped by the neck and cap (twin_scene.BOTTLE_CAP_R). (radius, half height) in metres,
 # estimated for 350 ml and 500 ml PET bottles and corrected once the bought bottles are measured.
@@ -93,6 +94,23 @@ KIT_DIMS = {  # half extents (m)
     ("triangular prism", "large"): (0.0300, 0.0300, 0.015),  # 5.2 cm sides
     ("half cylinder", "small"): (0.020, 0.015, 0.010),  # 4 cm across, 3 cm thick, 2 cm tall
 }
+# Workbook thong_so_vat_that_v0.xlsx, rows K01-K13. The arch is part of
+# the recognition inventory and is outside the pick-and-place task.
+KIT_V0_CATALOGUE = (
+    ("cube", "small", "natural"),
+    ("cylinder", "small", "natural"),
+    *(("cuboid", "small", c) for c in ("blue", "red", "green", "purple")),
+    *(("cuboid", "large", c) for c in ("green", "natural")),
+    ("triangular prism", "large", "natural"),
+    *(("triangular prism", "small", c) for c in ("orange", "yellow")),
+    *(("half cylinder", "small", c) for c in ("orange", "yellow")),
+)
+# The workbook marks the prism geometry as preliminary. Retain its simulator
+# proxy until the three sides and the thickness have been measured.
+KIT_V0_DIMS = {**KIT_DIMS, ("half cylinder", "small"): (0.0175, 0.015, 0.00875)}
+KIT_CATALOGUES = {"kit": KIT_CATALOGUE, "kit-v0": KIT_V0_CATALOGUE}
+KIT_DIMENSIONS = {"kit": KIT_DIMS, "kit-v0": KIT_V0_DIMS}
+
 HOUSEHOLD_MASS = {  # full packages (team decision: drinks are not emptied); bottles: BOTTLE_MASS
     "fresh milk carton": 0.20,
     "soy milk carton": 0.20,
@@ -115,6 +133,37 @@ RGB = {
     "orange": (0.95, 0.45, 0.10),
     "purple": (0.45, 0.20, 0.60),
     "natural": (0.85, 0.72, 0.55),
+}
+
+# Representative colours from the product photos. These are approximate
+# simulator materials, since the source photos are not colour-calibrated.
+KIT_V0_RGB = {
+    "natural": (0.87, 0.81, 0.69),
+    "red": (0.85, 0.17, 0.15),
+    "green": (0.57, 0.74, 0.13),
+    "blue": (0.04, 0.53, 0.73),
+    "purple": (0.36, 0.16, 0.48),
+    "orange": (0.96, 0.36, 0.08),
+    "yellow": (0.96, 0.78, 0.08),
+}
+
+HOUSEHOLD_V0_APPEARANCE = {
+    "fresh milk carton": (
+        ("carton", "fresh_milk_v0"),
+        "white and light blue carton with navy lettering",
+    ),
+    "soy milk carton": (
+        ("carton", "soy_milk_v0"),
+        "cream-yellow carton with a green label and blue top",
+    ),
+    "water bottle": (
+        ("bottle", "water_v0"),
+        "pale blue water bottle with a blue cap and white label",
+    ),
+    "soft drink bottle": (
+        ("bottle", "soda_v0"),
+        "dark brown soft drink bottle with a blue label and white cap",
+    ),
 }
 
 # Object geometry (metres): half extents chosen to fit the two-finger gripper.
@@ -242,12 +291,12 @@ class Scene:
     @property
     def criteria(self) -> tuple[str, ...]:
         """Attributes that object references may use in this scene."""
-        return HOUSEHOLD_CRITERIA if self.family == "household" else CRITERIA
+        return HOUSEHOLD_CRITERIA if self.family in HOUSEHOLD_FAMILIES else CRITERIA
 
     @property
     def class_criteria(self) -> tuple[str, ...]:
         """Criteria that class commands may sort by in this scene."""
-        return ("category",) if self.family == "household" else CRITERIA
+        return ("category",) if self.family in HOUSEHOLD_FAMILIES else CRITERIA
 
 
 @dataclass(frozen=True)
@@ -294,7 +343,7 @@ def sample_scene(
     packages from HOUSEHOLD_ITEMS. Both use the same placement and container rules.
     """
     count = rng.randint(*n_objects)
-    if family == "household":
+    if family in HOUSEHOLD_FAMILIES:
         # At least one look-alike pair (both items of a category), so that identity, not
         # just category, decides which object a command means.
         pair_category = rng.choice(sorted(HOUSEHOLD_CATEGORIES))
@@ -306,8 +355,10 @@ def sample_scene(
         objects = _household_objects(
             items, positions, [rng.uniform(-math.pi, math.pi) for _ in items], rng
         )
-    elif family == "kit":
-        pieces = rng.sample(KIT_CATALOGUE, count)
+        if family == "household-v0":
+            objects = tuple(replace(o, family=family) for o in objects)
+    elif family in KIT_CATALOGUES:
+        pieces = rng.sample(KIT_CATALOGUES[family], count)
         positions = _sample_positions(rng, count)
         objects = tuple(
             SceneObject(
@@ -317,7 +368,7 @@ def sample_scene(
                 size,
                 xy,
                 rng.uniform(-math.pi, math.pi),
-                family="kit",
+                family=family,
             )
             for (shape, size, colour), xy in zip(pieces, positions, strict=True)
         )
@@ -424,7 +475,7 @@ def object_references(scene: Scene, name: str) -> list[tuple[tuple[str, str], ..
                 continue
             if any(target.attribute(c) == "" for c in subset):
                 continue  # e.g. "size" for a carton
-            if subset == ("size",) and scene.family == "household":
+            if subset == ("size",) and scene.family in HOUSEHOLD_FAMILIES:
                 continue  # "the large one" alone does not name a household object
             values = [tuple(o.attribute(c) for c in subset) for o in scene.objects]
             if _unique(values, index):
@@ -601,11 +652,15 @@ def to_level(scene: Scene, number: int = 0) -> ts.Level:
     objects = []
     for o in scene.objects:
         if o.item:
-            objects.append(replace(household_spec(o.item, o.size), name=o.name))
+            spec = household_spec(o.item, o.size)
+            if o.family == "household-v0" and o.item in HOUSEHOLD_V0_APPEARANCE:
+                visual, kind = HOUSEHOLD_V0_APPEARANCE[o.item]
+                spec = replace(spec, visual=visual, kind=kind)
+            objects.append(replace(spec, name=o.name))
             continue
-        dims = KIT_DIMS if o.family == "kit" else OBJECT_DIMS
+        dims = KIT_DIMENSIONS.get(o.family, OBJECT_DIMS)
         hx, hy, hz = dims[(o.shape, o.size)]
-        rgb = RGB[o.colour]
+        rgb = (KIT_V0_RGB if o.family == "kit-v0" else RGB)[o.colour]
         if o.shape == "cube":
             spec = ts.ObjectSpec(o.name, "cube", o.colour, rgb, hx, hz)
         elif o.shape == "cuboid":

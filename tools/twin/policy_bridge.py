@@ -121,6 +121,10 @@ class PolicyRunner:
         self.policy_type = cfg.type
         self.n_action_steps = getattr(cfg, "n_action_steps", None)
         self.temporal_ensemble = getattr(cfg, "temporal_ensemble_coeff", None)
+        self._logged_first_step = False
+        crops = getattr(cfg, "image_crops", None)
+        if crops:
+            print(f"POLICY_IMAGE_CROPS {crops}", flush=True)
 
     def reset(self) -> None:
         self.policy.reset()
@@ -149,6 +153,10 @@ class PolicyRunner:
                 raise KeyError(f"missing camera '{camera}' (policy expects {self.image_keys})")
             with Image.open(io.BytesIO(renamed[camera])) as img:
                 observation[key] = np.asarray(img.convert("RGB"))
+        if not self._logged_first_step:
+            self._logged_first_step = True
+            shapes = {k: tuple(v.shape) for k, v in observation.items() if k.startswith("observation.images.")}
+            print(f"POLICY_FIRST_STEP task={task!r} raw_image_shapes={shapes}", flush=True)
         action = predict_action(
             observation, self.policy, self.device, self.pre, self.post, False, task=task
         )
