@@ -1,0 +1,554 @@
+{
+  "version": 1,
+  "purpose": "development",
+  "cards": [
+    {
+      "id": "dev-base",
+      "seed": 937100016,
+      "objects": [
+        {
+          "id": "p1",
+          "kit": 6
+        },
+        {
+          "id": "p2",
+          "kit": 2
+        },
+        {
+          "id": "p3",
+          "kit": 8
+        },
+        {
+          "id": "p4",
+          "kit": 11
+        }
+      ],
+      "trays": [
+        {
+          "id": "left",
+          "shape": "square",
+          "colour": "white",
+          "depth": "shallow"
+        },
+        {
+          "id": "right",
+          "shape": "rectangle",
+          "colour": "grey",
+          "depth": "deep"
+        }
+      ],
+      "surface": "white",
+      "light": "diffuse",
+      "turns": [
+        {
+          "text": "Move the purple block to the deep bin.",
+          "targets": [
+            "p1"
+          ],
+          "tray": "right"
+        }
+      ]
+    },
+    {
+      "id": "dev-shape",
+      "seed": 937101010,
+      "objects": [
+        {
+          "id": "p1",
+          "kit": 10
+        },
+        {
+          "id": "p2",
+          "kit": 12
+        },
+        {
+          "id": "p3",
+          "kit": 3
+        },
+        {
+          "id": "p4",
+          "kit": 7
+        },
+        {
+          "id": "p5",
+          "kit": 6
+        },
+        {
+          "id": "p6",
+          "kit": 2
+        },
+        {
+          "id": "p7",
+          "kit": 1
+        }
+      ],
+      "trays": [
+        {
+          "id": "left",
+          "shape": "square",
+          "colour": "white",
+          "depth": "shallow"
+        },
+        {
+          "id": "right",
+          "shape": "rectangle",
+          "colour": "grey",
+          "depth": "deep"
+        }
+      ],
+      "surface": "black",
+      "light": "window-right",
+      "turns": [
+        {
+          "text": "Place the orange half cylinder in the white tray.",
+          "targets": [
+            "p2"
+          ],
+          "tray": "left"
+        }
+      ],
+      "camera": "rectified",
+      "camera_shift_mm": [
+        16,
+        9,
+        -5
+      ],
+      "camera_aim_y_mm": 10,
+      "measured_prisms": true,
+      "mass_scale": 1.18,
+      "friction_scale": 0.85,
+      "sensor": true
+    },
+    {
+      "id": "dev-group",
+      "seed": 937101023,
+      "objects": [
+        {
+          "id": "p1",
+          "kit": 3
+        },
+        {
+          "id": "p2",
+          "kit": 3
+        },
+        {
+          "id": "p3",
+          "kit": 6
+        },
+        {
+          "id": "p4",
+          "kit": 5
+        },
+        {
+          "id": "p5",
+          "kit": 7
+        },
+        {
+          "id": "p6",
+          "kit": 11
+        },
+        {
+          "id": "p7",
+          "kit": 1
+        },
+        {
+          "id": "p8",
+          "kit": 1
+        },
+        {
+          "id": "p9",
+          "kit": 12
+        }
+      ],
+      "trays": [
+        {
+          "id": "left",
+          "shape": "square",
+          "colour": "white",
+          "depth": "shallow"
+        },
+        {
+          "id": "right",
+          "shape": "rectangle",
+          "colour": "grey",
+          "depth": "deep"
+        }
+      ],
+      "surface": "medium-wood",
+      "light": "mixed",
+      "turns": [
+        {
+          "text": "Put all blue cuboids into the grey tray.",
+          "targets": [
+            "p1",
+            "p2"
+          ],
+          "tray": "right"
+        }
+      ]
+    },
+    {
+      "id": "dev-sequence",
+      "seed": 937103018,
+      "objects": [
+        {
+          "id": "p1",
+          "kit": 9
+        },
+        {
+          "id": "p2",
+          "kit": 1
+        },
+        {
+          "id": "p3",
+          "kit": 2
+        },
+        {
+          "id": "p4",
+          "kit": 1
+        },
+        {
+          "id": "p5",
+          "kit": 2
+        },
+        {
+          "id": "p6",
+          "kit": 3
+        },
+        {
+          "id": "p7",
+          "kit": 4
+        },
+        {
+          "id": "p8",
+          "kit": 5
+        },
+        {
+          "id": "p9",
+          "kit": 6
+        },
+        {
+          "id": "p10",
+          "kit": 7
+        },
+        {
+          "id": "p11",
+          "kit": 10
+        },
+        {
+          "id": "p12",
+          "kit": 13
+        }
+      ],
+      "trays": [
+        {
+          "id": "left",
+          "shape": "square",
+          "colour": "white",
+          "depth": "shallow"
+        },
+        {
+          "id": "right",
+          "shape": "rectangle",
+          "colour": "grey",
+          "depth": "deep"
+        }
+      ],
+      "surface": "grey",
+      "light": "warm",
+      "turns": [
+        {
+          "text": "Take the red block and drop it in the white tray.",
+          "targets": [
+            "p7"
+          ],
+          "tray": "left"
+        },
+        {
+          "text": "Can you put the yellow half cylinder in the deep bin?",
+          "targets": [
+            "p12"
+          ],
+          "tray": "right"
+        }
+      ],
+      "sensor": true
+    },
+    {
+      "id": "dev-absence",
+      "seed": 937104018,
+      "objects": [
+        {
+          "id": "p1",
+          "kit": 1
+        },
+        {
+          "id": "p2",
+          "kit": 2
+        },
+        {
+          "id": "p3",
+          "kit": 3
+        },
+        {
+          "id": "p4",
+          "kit": 5
+        },
+        {
+          "id": "p5",
+          "kit": 6
+        },
+        {
+          "id": "p6",
+          "kit": 9
+        }
+      ],
+      "trays": [
+        {
+          "id": "left",
+          "shape": "square",
+          "colour": "white",
+          "depth": "shallow"
+        },
+        {
+          "id": "right",
+          "shape": "rectangle",
+          "colour": "grey",
+          "depth": "deep"
+        }
+      ],
+      "surface": "dark-wood",
+      "light": "window-left",
+      "turns": [
+        {
+          "text": "Move the red block into the left tray.",
+          "refusal": "none-visible"
+        }
+      ]
+    },
+    {
+      "id": "dev-dense18",
+      "seed": 937108089,
+      "objects": [
+        {
+          "id": "p1",
+          "kit": 1
+        },
+        {
+          "id": "p2",
+          "kit": 1
+        },
+        {
+          "id": "p3",
+          "kit": 1
+        },
+        {
+          "id": "p4",
+          "kit": 2
+        },
+        {
+          "id": "p5",
+          "kit": 2
+        },
+        {
+          "id": "p6",
+          "kit": 2
+        },
+        {
+          "id": "p7",
+          "kit": 3
+        },
+        {
+          "id": "p8",
+          "kit": 4
+        },
+        {
+          "id": "p9",
+          "kit": 5
+        },
+        {
+          "id": "p10",
+          "kit": 5
+        },
+        {
+          "id": "p11",
+          "kit": 6
+        },
+        {
+          "id": "p12",
+          "kit": 7
+        },
+        {
+          "id": "p13",
+          "kit": 8
+        },
+        {
+          "id": "p14",
+          "kit": 9
+        },
+        {
+          "id": "p15",
+          "kit": 10
+        },
+        {
+          "id": "p16",
+          "kit": 11
+        },
+        {
+          "id": "p17",
+          "kit": 12
+        },
+        {
+          "id": "p18",
+          "kit": 13
+        }
+      ],
+      "trays": [
+        {
+          "id": "left",
+          "shape": "square",
+          "colour": "white",
+          "depth": "shallow"
+        },
+        {
+          "id": "right",
+          "shape": "rectangle",
+          "colour": "grey",
+          "depth": "deep"
+        }
+      ],
+      "surface": "light-wood",
+      "light": "mixed",
+      "turns": [
+        {
+          "text": "Place the purple piece in the right tray.",
+          "targets": [
+            "p11"
+          ],
+          "tray": "right"
+        }
+      ],
+      "camera": "rectified"
+    },
+    {
+      "id": "dev-dense22",
+      "seed": 937109065,
+      "objects": [
+        {
+          "id": "p1",
+          "kit": 1
+        },
+        {
+          "id": "p2",
+          "kit": 1
+        },
+        {
+          "id": "p3",
+          "kit": 1
+        },
+        {
+          "id": "p4",
+          "kit": 1
+        },
+        {
+          "id": "p5",
+          "kit": 2
+        },
+        {
+          "id": "p6",
+          "kit": 2
+        },
+        {
+          "id": "p7",
+          "kit": 2
+        },
+        {
+          "id": "p8",
+          "kit": 2
+        },
+        {
+          "id": "p9",
+          "kit": 3
+        },
+        {
+          "id": "p10",
+          "kit": 3
+        },
+        {
+          "id": "p11",
+          "kit": 4
+        },
+        {
+          "id": "p12",
+          "kit": 5
+        },
+        {
+          "id": "p13",
+          "kit": 5
+        },
+        {
+          "id": "p14",
+          "kit": 6
+        },
+        {
+          "id": "p15",
+          "kit": 6
+        },
+        {
+          "id": "p16",
+          "kit": 7
+        },
+        {
+          "id": "p17",
+          "kit": 8
+        },
+        {
+          "id": "p18",
+          "kit": 9
+        },
+        {
+          "id": "p19",
+          "kit": 10
+        },
+        {
+          "id": "p20",
+          "kit": 11
+        },
+        {
+          "id": "p21",
+          "kit": 12
+        },
+        {
+          "id": "p22",
+          "kit": 13
+        }
+      ],
+      "trays": [
+        {
+          "id": "left",
+          "shape": "square",
+          "colour": "white",
+          "depth": "shallow"
+        },
+        {
+          "id": "right",
+          "shape": "rectangle",
+          "colour": "grey",
+          "depth": "deep"
+        }
+      ],
+      "surface": "dark-wood",
+      "light": "window-right",
+      "turns": [
+        {
+          "text": "Grab the large green cuboid and set it inside the grey bin.",
+          "targets": [
+            "p16"
+          ],
+          "tray": "right"
+        }
+      ],
+      "sensor": true
+    }
+  ]
+}
