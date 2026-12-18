@@ -31,12 +31,19 @@ BÁO CÁO\\[.25cm]
 {\fontsize{15}{19}\selectfont
 \setlength{\tabcolsep}{5pt}
 \setlength{\extrarowheight}{4pt}
+\newlength{\coverlabelwidth}%
+\settowidth{\coverlabelwidth}{\textbf{HỘI ĐỒNG:}}%
 \noindent\hfill
-\begin{tabularx}{.83\textwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\begin{tabularx}{.83\textwidth}{@{}p{\coverlabelwidth}>{\raggedright\arraybackslash}X@{}}
 \textbf{HỘI ĐỒNG:} & \reportcouncil \\
 \textbf{GVHD:} & \reportsupervisor \\
 \textbf{TKHĐ:} & \reportsecretary \\
- & \multicolumn{1}{c}{\textbf{---o0o---}} \\
+\end{tabularx}\par
+\vspace{2pt}
+\centerline{\textbf{---o0o---}}
+\vspace{2pt}
+\noindent\hfill
+\begin{tabularx}{.83\textwidth}{@{}p{\coverlabelwidth}>{\raggedright\arraybackslash}X@{}}
 \textbf{SVTH1:} & VĂN QUỐC HUY (2311263) \\
 \textbf{SVTH2:} & NGUYỄN HẢO KHANG (2311444) \\
 \textbf{SVTH3:} & PHAN GIA PHÚC (2312709) \\

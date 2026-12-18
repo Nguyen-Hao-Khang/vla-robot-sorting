@@ -133,7 +133,7 @@ Cả hai phép đề xuất được chọn vì nhanh, không cần huấn luy�
 \label{sec:modular-attributes}
 Bộ thuộc tính là khâu thay thế trực tiếp cho phần mô hình đầu cuối không học được: nó gán cho mỗi vùng ứng viên xác suất của từng giá trị thuộc tính mà câu lệnh có thể nhắc tới. Đặc trưng của vùng được tính thủ công trên hộp bao. Với vùng gắp, điểm ảnh tiền cảnh là điểm có $\lVert\Delta(L,a,b)\rVert\ge16$ và điểm màu là điểm có $\lVert\Delta(L,a,b)\rVert\ge22$ (nếu không có, dùng nửa trung tâm của hộp); với vùng khay, tiền cảnh là cả hộp và điểm màu là nửa trung tâm. Từ đó hệ thống tính ba nhóm đặc trưng. Thống kê màu là các phân vị 0,2; 0,5 và 0,8 của từng kênh LAB trên điểm màu (9 chiều). Đường viền được tóm tắt bằng bốn mô-men Hu đầu tiên của mặt nạ tiền cảnh, biến đổi thành $\operatorname{sign}(\eta)\log_{10}(1+1000|\eta|)$. Nhóm hình học gồm bề rộng, bề cao, tỷ số cạnh ngắn trên cạnh dài, tỷ lệ điền đầy và bốn mô-men Hu (8 chiều). Mỗi thuộc tính dùng một tập con riêng của các nhóm này, chẳng hạn màu vật chỉ dùng thống kê màu (9 chiều) còn hình dạng dùng nhóm hình học cộng thống kê màu chia 5 (17 chiều); Bảng~\ref{tab:modular-params} ghi số chiều của từng thuộc tính.
 
-Với từng thuộc tính (màu, hình dạng, kích cỡ của vật; màu, kiểu viền, độ sâu của khay), nhóm huấn luyện một bộ phân loại hồi quy ridge nhân với nhân Gauss:
+Với từng thuộc tính (màu, hình dạng, kích cỡ của vật; màu, kiểu viền, độ sâu của khay), nhóm huấn luyện một bộ phân loại dựa trên hồi quy ridge dạng nhân (kernel ridge regression), dùng nhân Gauss:
 \[
 d(x,x')=\frac{1}{D}\sum_{i=1}^{D}\Big(\frac{x_i-x'_i}{\sigma_i}\Big)^{2},\qquad
 k(x,x')=\exp\!\big(-d(x,x')/h\big),\qquad
@@ -216,7 +216,7 @@ Khi chạy, các khâu chia việc như sau. Bộ chọn thuộc tính, tức h�
 \label{sec:modular-geometry}
 Vì tập huấn luyện nhỏ, sai số tư thế trên tập giữ riêng có đuôi dài (Bảng~\ref{tab:offline-pose}). Để bù lại, hệ thống bổ sung hiệu chỉnh hình học cho bốn nhóm vật khó: lăng trụ tam giác, khối hộp chữ nhật nhỏ, khối bán trụ và khối hộp chữ nhật lớn. Mọi hiệu chỉnh dùng chung một phép khớp hình bóng. Trong hộp vùng, mặt nạ vật gồm các điểm có $\lVert\Delta(L,a,b)\rVert$ (với khối bán trụ và khối hộp nhỏ chỉ dùng $\lVert\Delta(a,b)\rVert$) không nhỏ hơn $\max(12;\ 0{,}26\cdot P_{90})$, trong đó $P_{90}$ là phân vị 90 của sai khác trong hộp; chỉ đường bao ngoài lớn nhất, có diện tích ít nhất 32 điểm ảnh, được giữ. Mô hình ba chiều của vật được chiếu qua camera ở từng góc quay quanh trục đứng trên một lưới rời rạc, và góc có IoU lớn nhất với mặt nạ cho hướng của vật; độ lệch giữa trọng tâm mẫu chiếu và trọng tâm mặt nạ cho tâm đã hiệu chỉnh. Hướng kẹp mới giữ hai má kẹp nằm ngang và nghiêng dụng cụ 70° ra xa đế robot. Bảng~\ref{tab:geom-refiners} liệt kê điều kiện kích hoạt, ngưỡng và phần tư thế mà từng hiệu chỉnh thay đổi; các hiệu chỉnh được thử theo thứ tự trong bảng, và khi một trong hai hiệu chỉnh đầu được áp dụng thì các hiệu chỉnh sau bị bỏ qua. Với hai hiệu chỉnh đầu, tư thế trước hiệu chỉnh được giữ lại làm phương án dự phòng. Ngoài ra, với bộ thuộc tính thích nghi trong cảnh dày, hai tư thế nghiêng $\pm10^\circ$ quanh trục má kẹp được thêm làm phương án dự phòng cho động học nghịch.
 
-\begin{table}[!htbp]
+\begin{table}[H]
 \centering
 \small
 \caption{Các hiệu chỉnh hình học theo thứ tự áp dụng.}
@@ -284,7 +284,7 @@ Sinh chuyển động & Đoạn lệnh khớp từ flow matching & Tư thế đ�
 Dữ liệu cần & Hàng nghìn quỹ đạo có ghép cặp câu lệnh & Vài trăm ảnh có nhãn vùng; vài chục mẫu có nhãn tư thế \\
 Truy vết lỗi & Khó tách lỗi chọn vật với lỗi điều khiển & Có điểm kiểm tra sau mỗi khâu \\
 Mở rộng vật mới & Thu thêm quỹ đạo & Thêm từ điển, nhãn thuộc tính và hiệu chỉnh hình học \\
-Kết quả lệnh đơn (mô phỏng) & 4/60 (c4b) & 50/60 \\
+Kết quả lệnh đơn (mô phỏng) & 4/60 (c4b); tối đa 9/60 sau lần tinh chỉnh cuối & 50/60 \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -315,7 +315,7 @@ Lệnh gom nhiều vật không thể giải quyết bằng một lần suy lu�
 Cách dừng này ảnh hưởng trực tiếp tới việc đánh giá. Trạng thái ``không phát hiện thêm vật phù hợp'' xuất hiện cả khi hệ thống đã gom đủ vật lẫn khi bộ nhận diện bỏ sót một vật còn trên bàn, nên tự ứng dụng không phân biệt được mình đã hoàn thành hay chưa. Vì vậy, việc đã gom đủ tập vật hay chưa do bộ chấm xác định độc lập, dựa trên dấu vết nhấc vật và trạng thái cuối của cảnh.
 
 \subsubsection{Giao diện thử nghiệm với mô hình ngôn ngữ lớn}
-Luồng xử lý ở trên chỉ hiểu những cấu trúc câu mà bộ luật phân tích câu lệnh đã định nghĩa, trong khi khi trình diễn, người dùng nói tự do. Để lấp khoảng trống này, nhóm xây thêm một giao diện dòng lệnh cho bản sao số, nằm ngoài luồng nghiệm thu và chỉ dùng khi trình diễn hoặc khi thu dữ liệu thủ công. Giao diện gọi mô hình Gemini qua API để chuyển câu nói tự do thành lệnh có cấu trúc. Các mô hình được gọi theo thứ tự: mô hình Flash-Lite trả lời trước, còn mô hình Gemini Robotics-ER chỉ được hỏi thêm khi câu trả lời đầu không hợp lệ hoặc cần ý kiến thứ hai. Mô hình ngôn ngữ chỉ làm nhiệm vụ dịch câu lệnh; mọi lệnh khớp sinh ra sau đó vẫn đi qua bộ lọc an toàn ở Mục~\ref{sec:safety}, nên một câu trả lời sai của mô hình ngôn ngữ không thể gây ra chuyển động vượt giới hạn. Các phép đánh giá ở Chương~\ref{sec:experiments} không dùng giao diện này, nên số liệu ở đó không phụ thuộc vào dịch vụ bên ngoài.
+Luồng xử lý ở trên chỉ hiểu những cấu trúc câu mà bộ luật phân tích câu lệnh đã định nghĩa, còn khi trình diễn, người dùng nói tự do. Để lấp khoảng trống này, nhóm xây thêm một giao diện dòng lệnh cho bản sao số, nằm ngoài luồng nghiệm thu và chỉ dùng khi trình diễn hoặc khi thu dữ liệu thủ công. Giao diện gọi mô hình Gemini qua API để chuyển câu nói tự do thành lệnh có cấu trúc. Các mô hình được gọi theo thứ tự: mô hình Flash-Lite trả lời trước, còn mô hình Gemini Robotics-ER chỉ được hỏi thêm khi câu trả lời đầu không hợp lệ hoặc cần ý kiến thứ hai. Mô hình ngôn ngữ chỉ làm nhiệm vụ dịch câu lệnh; mọi lệnh khớp sinh ra sau đó vẫn đi qua bộ lọc an toàn ở Mục~\ref{sec:safety}, nên một câu trả lời sai của mô hình ngôn ngữ không thể gây ra chuyển động vượt giới hạn. Các phép đánh giá ở Chương~\ref{sec:experiments} không dùng giao diện này, nên số liệu ở đó không phụ thuộc vào dịch vụ bên ngoài.
 
 \subsubsection{Phạm vi đã tích hợp}
 Ở trạng thái hiện tại, ứng dụng mô phỏng nhận lệnh trực tiếp, hiển thị chuyển động trong SAPIEN và cho xem cả góc quan sát tổng quan lẫn góc cổ tay. Khi chạy liên tiếp, người dùng có thể đổi cảnh hoặc tiếp tục trên cảnh vừa đặt vật. Mỗi lượt để lại log gồm lệnh, mã cảnh, kết quả chọn vùng, quỹ đạo và trạng thái chấm, đủ để tái dựng lượt đó qua từng khâu. Phần còn thiếu là lớp giao tiếp với thế giới thật. Khi Panthera-HT và camera về phòng thí nghiệm, nhóm phải thay lớp quan sát và lớp thực thi bằng giao diện phần cứng đã xác minh theo Mục~\ref{sec:hardware} và Mục~\ref{sec:cameras}, đồng thời xác nhận hiệu chuẩn và phản hồi điều khiển trước khi đo toàn trình.

@@ -22,6 +22,21 @@ Lượt huấn luyện dùng LeRobot tại commit \texttt{e581c1d}, kèm một b
 GPU: NVIDIA A100 80 GB
 \end{lstlisting}
 
+Phần huấn luyện tiếp (Mục~\ref{sec:e2e-final}) khởi tạo từ checkpoint ở bước 12.000 và giữ nguyên dữ liệu, ánh xạ camera, phép tăng cường ảnh và hai tốc độ học ở trên. Các tham số khác với lượt đầu là:
+
+\begin{lstlisting}
+--policy.path=<checkpoint 012000>/pretrained_model
+--batch_size=16 --accelerator.gradient_accumulation.steps=2
+--steps=60000 --save_freq=10000
+--policy.scheduler_warmup_steps=2000
+--policy.scheduler_decay_steps=60000
+--policy.scheduler_decay_lr=2.5e-6
+--seed=1001 --num_workers=12
+GPU: NVIDIA A100-SXM4 40 GB
+\end{lstlisting}
+
+Trong LeRobot, số bước và lịch tốc độ học được đếm theo từng lô nhỏ, nên 60.000 bước với cộng dồn gradient hai lô ứng với 30.000 lần cập nhật tham số với batch hiệu dụng 32; lượt chạy mất 6 giờ 47 phút.
+
 Tập dữ liệu ghép được tạo từ năm tập nguồn ở Bảng~\ref{tab:e2e-datasets} bằng hàm gộp tập dữ liệu của LeRobot. Tệp \texttt{meta/sources.json} trong tập ghép ghi danh sách nguồn.
 
 \subsection{Nhánh dự đoán tư thế của hệ phân rã}
