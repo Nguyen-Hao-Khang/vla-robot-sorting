@@ -1,0 +1,337 @@
+\section{Thiết kế thực nghiệm và kết quả}
+\label{sec:experiments}
+
+Hai hướng tiếp cận chỉ so được với nhau khi cùng chịu một bộ chấm, và một tỷ lệ thành công chỉ có nghĩa khi đã rõ lượt nào được tính là đạt. Vì vậy, Mục~\ref{sec:protocol} định nghĩa lượt đạt, cách dựng tập kiểm tra giữ riêng và các phép thống kê dùng để đọc tỷ lệ trên vài chục lượt. Mục~\ref{sec:results} áp giao thức đó lên hệ phân rã: nghiệm thu theo nhóm lệnh, đối chứng ghép cặp cho bộ thuộc tính, kiểm tra trên bộ vật và câu lệnh chưa từng thấy, phiên nhập lệnh trực tiếp, và cuối cùng là so sánh với hướng đầu cuối.
+
+\subsection{Thiết kế thực nghiệm}
+\label{sec:protocol}
+
+Với ứng dụng ở Mục~\ref{sec:application}, ranh giới giữa lượt đạt và lượt trượt không hiển nhiên: một lượt có thể dừng đúng vì từ chối, có thể đặt đúng vật nhưng làm xê dịch vật khác, hoặc tự báo không còn vật phù hợp trong khi vật đích vẫn sót trên bàn. Tiêu chí chấm, cách tính khoảng tin cậy và cách bố trí phép so ghép cặp dưới đây được cố định trước để xử lý những trường hợp đó.
+
+\subsubsection{Thiết lập thực nghiệm}
+Đơn vị đánh giá là một lượt: hệ thống nhận một câu lệnh và thực thi trên một kịch bản. Nhóm chấm nhị phân theo trạng thái cuối của vật, không theo việc tay máy có chạy hết chuỗi chuyển động hay không, vì với người dùng trạm phân loại, điều cần biết là vật có nằm đúng khay hay không. Theo đó, một lượt đạt khi robot nhấc đủ vật đích, nhả kẹp và đưa từng vật vào đúng khay. Một vật vừa thả có thể còn lăn hoặc trượt khỏi khay, nên mô phỏng được chạy thêm 60 bước cho ổn định rồi bộ chấm mới kiểm tra vị trí và hướng cuối theo ba điều kiện:
+\begin{itemize}
+  \item mọi đỉnh của vật nằm trong biên lòng khay, với dung sai 2~mm;
+  \item điểm thấp nhất của vật cách mặt đáy khay không quá 8~mm;
+  \item vị trí đo trước và sau khoảng chờ lệch nhau không quá 4~mm.
+\end{itemize}
+Nếu trong khay đã có vật đặt từ trước, vật đó cũng phải tiếp tục thỏa các điều kiện trên; nhờ vậy một lần thả làm bật vật cũ ra ngoài vẫn bị tính là trượt.
+
+Tiêu chí cũng xét những việc hệ thống không được làm. Vật ngoài yêu cầu phải ở lại trên bàn và không dịch chuyển quá 15~mm, để một lượt đẩy lệch vật lân cận không được tính ngang với một lượt sạch. Lượt tính thành công còn phải có phản hồi nhả kẹp và kết thúc mà không gặp lỗi thực thi, dừng an toàn, quá thời gian hay hết ngân sách hành động. Với đối chứng âm, đứng yên chưa đủ để đạt: bộ chấm kiểm tra hệ thống có trả đúng loại từ chối, không bắt đầu pha chuyển động nào và không làm vật dịch chuyển quá 2~mm. Nhờ vậy, lượt từ chối có lý do được tách khỏi lượt dừng vì lỗi, điều mà một tiêu chí chỉ đếm ``tay máy không chạm vật'' không làm được.
+
+Với mỗi nhóm lượt, nhóm báo số lượt đạt trên số lượt được chấm, kèm khoảng tin cậy Wilson 95\%~\cite{wilson1927}. Nhóm chọn khoảng Wilson thay cho khoảng xấp xỉ chuẩn thông thường vì phần lớn các nhóm lượt trong báo cáo chỉ có từ 12 đến 60 lượt, và nhiều tỷ lệ nằm sát 0 hoặc 1, như 0/30 hay 29/30. Trong những trường hợp này, khoảng xấp xỉ chuẩn co về độ rộng bằng không hoặc vượt ra ngoài đoạn $[0;1]$, còn khoảng Wilson vẫn cho hai cận hợp lệ. Với $\hat p=k/n$ và $z=1{,}96$, hai cận được tính từ
+\[
+\frac{\hat p + z^2/(2n) \ \pm\ z\sqrt{\hat p(1-\hat p)/n+z^2/(4n^2)}}{1+z^2/n}.
+\]
+Toàn bộ tỷ lệ, khoảng tin cậy và kiểm định trong Chương~\ref{sec:e2e} và Mục~\ref{sec:results} được tính lại từ bản ghi của từng lượt bằng một notebook Python chạy trên Google Colab (\nolinkurl{tools/report/vrs_analysis.ipynb}; dữ liệu và bản ghi gốc ở Phụ lục~\ref{app:configs}); notebook dùng \texttt{statsmodels} để tính khoảng Wilson và \texttt{scipy} cho các kiểm định chính xác. Dữ liệu đầu vào là tệp JSONL do bộ đánh giá ghi, mỗi dòng ứng với một lượt. Các biểu đồ trong báo cáo cũng được vẽ từ chính dữ liệu này, nên mỗi con số đều truy được về lượt chạy gốc.
+
+Khoảng Wilson mô tả độ bất định theo lượt dưới giả định nhị thức, nên cần nói rõ mẫu số gồm những gì. Bộ nghiệm thu gồm 162 tổ hợp mã cảnh và seed khác nhau, mỗi cảnh đóng góp một lượt; mẫu số của từng nhóm lượt nằm ở Bảng~\ref{tab:live-acceptance}. Các khóa này không trùng với khóa của tập dùng để khớp và chọn cấu hình (Bảng~\ref{tab:partition-audit}); riêng với mô hình đầu cuối, seed 9 và 10 được giữ lại cho đánh giá ngay từ khi sinh dữ liệu (Mục~\ref{sec:data}). Tuy vậy, mã khác nhau chưa bảo đảm các bố cục độc lập thống kê hay bao quát được quần thể thao tác thật, vì chúng đều sinh từ cùng một bộ vật, khay và quy tắc dựng cảnh. Ngược lại, trong các phiên nhập lệnh trực tiếp và phép thử cách diễn đạt, nhiều lượt dùng chung một bố cục; riêng phép thử cách diễn đạt chạy mỗi bố cục bằng cả câu tiếng Anh lẫn câu tiếng Việt. Với các nhóm lượt này, tỷ lệ và khoảng theo lượt chỉ có giá trị mô tả, còn phép so được trình bày riêng theo cặp.
+
+\subsubsection{Các phép đo và đối chứng}
+Bộ đánh giá chính gồm 132 lượt yêu cầu thao tác và 30 lượt thuộc nhóm Đối chứng âm. Các lượt thao tác được chia thành bốn nhóm có độ khó tăng dần: Lệnh đơn gộp, Gom hai vật, Cảnh biến thiên, và Cảnh đông và thử giới hạn. Nhờ chia nhóm, tỷ lệ của mỗi nhóm phản ánh một kiểu khó cụ thể, thay vì gộp thành một tỷ lệ chung do nhóm đông lượt nhất chi phối. Hai phép thử còn lại là nhập lệnh trực tiếp và gắp một vật với nhiều cách diễn đạt; vì khác bộ nghiệm thu về bố cục hoặc quy trình, chúng được báo cáo với cấu hình và mẫu số riêng. Phép đối chứng bộ thuộc tính RGB giữ cùng mục tiêu ngôn ngữ, cùng cấu hình điều khiển và chạy trên các cảnh ghép cặp, để chênh lệch quan sát được có thể quy cho bộ thuộc tính.
+
+\subsubsection{Nguồn thông tin và diễn giải kết quả}
+Tỷ lệ hoàn thành cho biết hệ thống có làm xong việc hay không, nhưng không cho biết lượt trượt hỏng ở khâu nào. Vì vậy bộ chấm ghi thêm hai điểm vùng ở vòng suy luận đầu, trước khi tay máy chuyển động. Điểm vùng gắp lấy tọa độ mặt phẳng của tâm ứng viên do bộ chọn trả về, tính bằng mét trong hệ tọa độ mặt bàn mô phỏng. Bộ chấm tìm vật còn trên bàn có tâm gần nhất theo khoảng cách Euclid; lượt đạt điểm này khi vật gần nhất thuộc tập đích và cách tâm ứng viên không quá 35~mm. Điểm vùng khay so tâm ứng viên được chọn với tâm khay đích trong cùng hệ tọa độ, với ngưỡng 45~mm. Vì tọa độ được lấy ở mức ứng viên, trước bước hiệu chỉnh hình học tư thế và trước khi thực thi, hai điểm này chỉ đo khâu chọn vùng, không lẫn sai số của động học hay tiếp xúc.
+
+Hai điểm vùng được ghi thành hai cột, chấm độc lập và theo quy tắc bảo thủ. Nếu đầu ra thiếu tọa độ, hoặc trên bàn không còn vật nào để đối chiếu vùng gắp, cột tương ứng bị tính là trượt và lượt vẫn nằm trong mẫu số; nhờ vậy tỷ lệ chọn đúng không bị thổi phồng do loại bỏ các lượt khó. Khi hai vật cách tâm ứng viên bằng nhau, mã chấm lấy vật đứng trước theo thứ tự bản ghi. Hai ngưỡng 35~mm và 45~mm lấy từ bộ chấm đã dùng và đóng vai trò dung sai phân vùng; chúng chưa được hiệu chuẩn theo sai số của đầu kẹp thật.
+
+Lệnh gom cần một cách chấm khác, vì hệ thống gắp nhiều lần và cảnh thay đổi sau mỗi lần thả. Bộ chấm lấy hợp các vật đã từng được nhấc qua mọi lần thao tác, rồi kiểm tra tập này cùng vị trí cuối của từng vật. Do đó, khi lượt dừng với trạng thái ``không còn vật phù hợp'', kết quả vẫn phụ thuộc vào việc toàn bộ vật đích đã được nhấc và đặt đúng hay chưa, không dựa vào lời tự báo của hệ thống. Nếu kịch bản tiếp tục trên cùng cảnh, vật đã đặt từ lượt trước cũng được kiểm tra lại. Với cách tính này, trạng thái kết thúc do hệ thống tự báo vẫn được ghi lại, còn thành công được đo theo yêu cầu đầu vào.
+
+Các chỉ số nhận diện được rút ra từ chính những lượt mô phỏng dùng để đánh giá thao tác, nên trên cùng một lượt có thể đặt sai lệch ở khâu chọn cạnh sai lệch ở khâu thực thi. Với khả năng đáp ứng chỉ dẫn, kết quả theo từng ngôn ngữ và từng cách nhập được báo cáo với phạm vi riêng. Muốn ước lượng riêng tác động của cách nói, ngôn ngữ, điều kiện camera hay khả năng thao tác, phép thử phải giữ cố định các yếu tố còn lại; khi không thỏa điều kiện này, báo cáo chỉ mô tả kết quả của tổ hợp đã thử.
+
+\subsubsection{Bố trí phép đối chứng}
+Việc tách kết quả toàn trình khỏi kết quả theo pha cũng định hình cách bố trí phép đối chứng, vốn dựa trên hai tiền lệ. Trong đánh giá OpenVLA, một số tác vụ giữ nguyên trạng thái ban đầu nhưng đổi vật được nhắc tới, nhằm kiểm tra robot có phản ứng theo thay đổi về ngôn ngữ hay không~\cite{kim2024openvla}. Trong ví dụ gắp--đặt trên robot thật của SmolVLA, nhóm tác giả chấm riêng việc gắp thành công và việc đặt vật vào đúng khay~\cite{shukor2025smolvla}. Đề tài kết hợp hai cách làm này: kết quả toàn trình được chấm nhị phân, còn kết quả theo pha được ghi thành các cột riêng. Như vậy, cùng một lượt vừa cho biết lệnh có hoàn thành hay không, vừa cho biết pha nào thay đổi khi điều kiện thay đổi. Bảng~\ref{tab:protocol-scope} tóm tắt mỗi kiểu phép kiểm quan sát được gì và cần điều kiện nào thì mới diễn giải được.
+
+\begin{table}[!htbp]
+\centering
+\caption{Phạm vi diễn giải của các cách kiểm tra.}
+\label{tab:protocol-scope}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.23\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Phép kiểm & Nội dung quan sát & Điều kiện để diễn giải \\
+\midrule
+Thay mục tiêu câu lệnh (thiết kế bổ sung) & Đúng vùng ứng với vật hoặc khay mới & Dùng cùng ảnh cho phép kiểm chọn vùng, rồi đặt lại cảnh cho từng lượt thực thi \\
+Thay bộ thuộc tính & Thay đổi lựa chọn vùng và kết quả gắp--đặt & Cùng câu lệnh, mục tiêu, bố cục và bộ điều khiển. Ghi mức khớp của ảnh đầu \\
+Thay cách diễn đạt & Tính nhất quán trước hai cách nói cùng ý nghĩa & Cùng mục tiêu, bố cục và phiên bản phần mềm \\
+Thay điều kiện ảnh & Khả năng nhận diện khi mặt bàn, ánh sáng hoặc camera đổi & Nếu nhiều yếu tố cùng đổi, kết quả áp dụng cho tổ hợp đó \\
+Thay môi trường & Chênh lệch giữa mô phỏng và thiết bị & Cần các lượt thật tương ứng trên cùng tác vụ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Khi hai cấu hình chạy trên cùng các bố cục, so hai tỷ lệ như hai mẫu độc lập sẽ bỏ phí thông tin, vì mỗi bố cục có độ khó riêng và độ khó đó tác động lên cả hai cấu hình. Do đó nhóm dùng kiểm định McNemar chính xác~\cite{mcnemar1947}. Mỗi bố cục ghép cặp rơi vào một trong bốn ô: cả hai đạt, cả hai trượt, chỉ cấu hình thích nghi đạt, hoặc chỉ cấu hình gốc đạt. Hai ô đầu không mang thông tin về chênh lệch giữa hai cấu hình, nên kiểm định chỉ dùng hai ô bất đồng. Dưới giả thuyết không, mỗi cặp bất đồng nghiêng về hai phía với xác suất bằng nhau, nên số cặp nghiêng về một phía tuân theo phân phối nhị thức với xác suất $1/2$. Thực chất đây là kiểm định nhị thức chính xác hai phía trên các cặp bất đồng, phù hợp khi số cặp nhỏ vì không cần xấp xỉ khi-bình phương.
+
+Kiểm định này coi các cặp bất đồng là độc lập với nhau. Giả định đó hợp lý khi mỗi bố cục chỉ góp một cặp, như trong phép đối chứng RGB. Khi mỗi bố cục được chạy bằng cả hai ngôn ngữ, 60 cặp thực chất chỉ đến từ 30 bố cục; hai cặp của cùng một bố cục chia chung độ khó của bố cục đó nên có tương quan, và giá trị $p$ tính trên 60 cặp khi ấy chỉ là xấp xỉ, có thể nhỏ hơn giá trị đúng. Với các phép so như vậy, báo cáo trình bày thêm kết quả theo từng ngôn ngữ và chỉ đọc giá trị $p$ gộp như một chỉ báo gần đúng.
+
+Phép ghép cặp chỉ có giá trị khi hai lượt trong một cặp thực sự bắt đầu từ cùng điều kiện. Trong phép đối chứng RGB, hai cấu hình được chạy từ cùng khóa cảnh, cùng bộ tư thế đặt ban đầu và cùng quy tắc khởi tạo. Nhóm đối chiếu hai ảnh đầu bằng mã băm và bằng sai khác tuyệt đối trung bình trên ảnh RGB đã giải mã, vì trình kết xuất có thể tạo khác biệt rất nhỏ ở mức điểm ảnh dù trạng thái ghi lại giống nhau. Nếu ảnh đầu không trùng hoàn toàn, kết quả cần được hiểu là so sánh hai lần thực thi trên cùng một bố cục được tái dựng, không phải hai lần suy luận trên cùng một ảnh. Nếu chỉ muốn so khả năng chọn vùng trên một ảnh cố định, cách trực tiếp hơn là chạy hai cấu hình trên chính ảnh đã lưu và đối chiếu từng dự đoán. Hai khoảng Wilson biên của phép đối chứng chỉ mô tả riêng từng cấu hình; báo cáo không dùng chúng làm khoảng tin cậy cho hiệu ghép cặp, và cũng không suy rộng hiệu này sang một quần thể bố cục chưa được xác định.
+
+Đổi cách diễn đạt và đổi đích là hai phép thử nhắm vào hai khả năng khác nhau, nên cần thiết kế riêng. Các phép đổi cách nói trong báo cáo giữ nguyên mục tiêu, còn đối chứng RGB giữ nguyên cả câu lệnh lẫn mục tiêu; vì vậy không phép nào trong hai phép này đo phản ứng của hệ thống khi đích thay đổi. Để kiểm tra riêng phản ứng này, phép thử tiếp theo cần khóa ảnh và chỉ thay đúng một chỉ định về vật hoặc khay. Nếu đo toàn trình, mọi lệnh phải bắt đầu từ cùng bố cục, mức khớp ảnh phải được ghi lại, và mỗi lượt được chấm theo đích của chính lệnh đó.
+
+\subsection{Kết quả và thảo luận}
+\label{sec:results}
+
+Một hệ chạy được trên từng cảnh minh họa chưa cho biết nó hoàn thành lệnh đến đâu khi cảnh có nhiều vật hơn, ánh sáng và mặt bàn thay đổi, hay câu lệnh không theo mẫu. Các mục dưới đây đo những mức đó cho hệ phân rã ở Chương~\ref{sec:modular} theo giao thức của Mục~\ref{sec:protocol}, tách mỗi lượt trượt theo pha mà nó dừng lại, và dùng các phép ghép cặp để xét riêng tác động của bộ thuộc tính RGB và của cách diễn đạt câu lệnh. Mục~\ref{sec:results-compare} sau cùng đặt các kết quả này cạnh mô hình đầu cuối ở Chương~\ref{sec:e2e}.
+
+\subsubsection{Nghiệm thu toàn trình trên 162 lượt}
+\label{sec:live-acceptance}
+Bộ nghiệm thu được dựng để mỗi nhóm lượt thể hiện một kiểu khó khác nhau. Tập gồm 132 lượt yêu cầu thực hiện thao tác và 30 lượt kiểm tra khả năng từ chối. Cảnh của các nhóm lệnh đơn có 3--4 vật, cảnh của nhóm Cảnh biến thiên và nhóm Gom hai vật có 6--10 vật, còn cảnh của nhóm Cảnh đông và thử giới hạn có 12--18 vật. Điều kiện quan sát thay đổi theo bề mặt bàn (trắng, xám, đen và ba tông gỗ) và theo chế độ sáng, gồm ánh sáng khuếch tán, tông ấm, nguồn sáng lệch trái hoặc phải và ánh sáng hỗn hợp. Cả 162 lượt đều có kết quả chấm, nên mẫu số trong Bảng~\ref{tab:live-acceptance} không bị thu hẹp do lỗi ghi.
+
+% Source: scenario-results.jsonl and SUMMARY.txt, vla-live-scenarios-20261213-165407-5uIotG.
+\begin{table}[!htbp]
+\centering
+\caption{Kết quả nghiệm thu của ứng dụng Panthera-HT mô phỏng.}
+\label{tab:live-acceptance}
+\begin{tabularx}{\textwidth}{@{}Xrrr@{}}
+\toprule
+\textbf{Nhóm lượt} & \textbf{Đạt} & \textbf{Tỷ lệ} & \textbf{Wilson 95\%} \\
+\midrule
+Lệnh đơn tiếng Anh & 23/30 & 76,7\% & 59,1--88,2\% \\
+Lệnh đơn tiếng Việt & 27/30 & 90,0\% & 74,4--96,5\% \\
+Lệnh đơn gộp & 50/60 & 83,3\% & 72,0--90,7\% \\
+Cảnh biến thiên & 13/30 & 43,3\% & 27,4--60,8\% \\
+Gom hai vật & 11/30 & 36,7\% & 21,9--54,5\% \\
+Cảnh đông và thử giới hạn & 4/12 & 33,3\% & 13,8--60,9\% \\
+Đối chứng âm & 29/30 & 96,7\% & 83,3--99,4\% \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Hệ thống làm tốt nhất ở hai nhóm đơn giản: nhóm Lệnh đơn gộp hoàn thành 50/60 lượt và nhóm Đối chứng âm từ chối đúng 29/30 lệnh không thực hiện được (Bảng~\ref{tab:live-acceptance} và Hình~\ref{fig:modular-acceptance}; với đối chứng âm, thành công nghĩa là từ chối đúng). Tỷ lệ hoàn thành giảm rõ ở ba nhóm khó hơn: Cảnh biến thiên, Gom hai vật, và Cảnh đông và thử giới hạn (sau đây gọi tắt là nhóm Cảnh đông). Cận trên Wilson của cả ba nhóm này đều thấp hơn cận dưới 72,0\% của nhóm Lệnh đơn gộp, trong khi khoảng của ba nhóm lại chồng lên nhau gần như hoàn toàn. Dữ liệu vì vậy đủ để nói các cảnh nhiều vật khó hơn lệnh đơn, nhưng chưa đủ để xếp hạng mức khó giữa ba nhóm; riêng nhóm Cảnh đông chỉ có 12 lượt nên khoảng của nó rộng nhất.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{plots/modular-acceptance.pdf}
+\caption[Tỷ lệ thành công của hệ phân rã theo nhóm lượt nghiệm thu]{Tỷ lệ thành công của hệ phân rã theo nhóm lượt nghiệm thu; thanh lỗi là khoảng Wilson 95\%.}
+\label{fig:modular-acceptance}
+\end{figure}
+
+Giới hạn chính của bộ nghiệm thu là mỗi nhóm thay đổi nhiều yếu tố cùng lúc: số vật, điều kiện ảnh và số lần gắp. Bảng~\ref{tab:live-acceptance} vì vậy cho biết tổ hợp nào khó chứ chưa cho biết yếu tố nào gây khó. Muốn tìm nguyên nhân, cần giữ nguyên lệnh và bố cục rồi thay riêng yếu tố cần đo, chẳng hạn cho hai bộ nhận diện chạy trên đúng một ảnh. Tương tự, muốn biết hệ thống mất ổn định từ mật độ nào, cần một bộ cảnh có nhiều mức mật độ và lặp lại cùng loại lệnh ở mỗi mức; xếp hạng lại 12 cảnh đông đã có sau khi xem kết quả không thay thế được phép thử đó.
+
+Giữa hai ngôn ngữ, nhóm Lệnh đơn tiếng Việt đạt 27/30, cao hơn nhóm tiếng Anh với 23/30. Hai khoảng Wilson chồng lấn nhiều, và hai nhóm dùng câu lệnh, vật và bố cục riêng, nên sai khác có thể đến từ độ khó của cảnh hay hình dạng vật chứ không nhất thiết từ ngôn ngữ. Một phép đối chiếu trực tiếp cần bắt đầu từ cùng ảnh, dùng các câu tương đương về vật, khay và số lượng, rồi so bước chọn vùng trước khi thực thi; thiết kế đó phân biệt được trường hợp hai câu được xử lý khác nhau với trường hợp mục tiêu dự đoán giống nhau nhưng hai lần gắp cho kết quả khác nhau.
+
+% Native policy RGB from archive stems 100, 101, 62 and 194.
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}{.47\linewidth}
+\includegraphics[width=\linewidth]{live-group-before.jpg}
+\caption{Gom vật, trước lượt gắp đầu.}
+\end{subfigure}\hfill
+\begin{subfigure}{.47\linewidth}
+\includegraphics[width=\linewidth]{live-group-followup.jpg}
+\caption{Cùng cảnh sau khi thả vật đầu.}
+\end{subfigure}
+\par\medskip
+\begin{subfigure}{.47\linewidth}
+\includegraphics[width=\linewidth]{live-robust.jpg}
+\caption{Cảnh biến thiên.}
+\end{subfigure}\hfill
+\begin{subfigure}{.47\linewidth}
+\includegraphics[width=\linewidth]{live-dense.jpg}
+\caption{Cảnh đông.}
+\end{subfigure}
+\caption[Ảnh RGB tổng quan dùng làm đầu vào suy luận]{Ảnh RGB tổng quan ($320\times240$ pixel) dùng làm đầu vào suy luận: một bố cục gom vật trước lần gắp đầu và sau lần thả đầu (hàng trên), một cảnh biến thiên và một cảnh đông (hàng dưới).}
+\label{fig:live-policy-frames}
+\end{figure}
+
+Hình~\ref{fig:live-policy-frames} cho thấy vì sao lệnh gom khó hơn lệnh đơn. Sau lần thả đầu tiên, vùng bên trong khay đã thay đổi, nên hệ thống phải chụp ảnh mới, xác định lại vật còn trên bàn, giữ nguyên đích đặt và tìm tư thế gắp tiếp theo trên một cảnh khác cảnh ban đầu; khi các vật nằm gần nhau, hướng tiếp cận còn phụ thuộc vào khoảng trống quanh khối cần gắp. Trong hai ví dụ ở hàng dưới, hệ thống dừng vì không xác định được khay phù hợp với câu lệnh.
+
+% Source: diagnostics counters in the frozen live acceptance summary.
+\begin{table}[!htbp]
+\centering
+\caption{Kết quả theo pha trên các lượt yêu cầu thao tác.}
+\label{tab:live-stages}
+\begin{tabularx}{\textwidth}{@{}Xrrrr@{}}
+\toprule
+\textbf{Nhóm} & \textbf{Vật lần đầu} & \textbf{Khay lần đầu} & \textbf{Nhấc đủ} & \textbf{Hoàn tất} \\
+\midrule
+Lệnh đơn gộp & 54/60 & 54/60 & 52/60 & 50/60 \\
+Cảnh biến thiên & 19/30 & 20/30 & 13/30 & 13/30 \\
+Gom hai vật & 29/30 & 29/30 & 14/30 & 11/30 \\
+Cảnh đông và thử giới hạn & 6/12 & 6/12 & 4/12 & 4/12 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Bảng~\ref{tab:live-stages} tách tỷ lệ hoàn thành thành các pha liên tiếp. Hai cột vùng được chấm độc lập ở lần suy luận đầu, từ tâm ứng viên do bộ chọn trả ra trước hiệu chỉnh tư thế và chuyển động, và dùng toàn bộ lượt trong nhóm làm mẫu số; lượt không có ứng viên hợp lệ bị tính là trượt theo quy tắc ở Mục~\ref{sec:protocol}. Ghép các cột theo từng lượt cho thấy những quan hệ mà tỷ lệ tổng không thể hiện.
+
+Với lệnh đơn, chọn đúng ở lần đầu gần như đủ để hoàn thành. Trong 54 lượt chọn đúng cả hai vùng, chỉ hai lượt chưa nhấc đủ và hai lượt đã nhấc nhưng chưa hoàn tất; ngược lại, cả sáu lượt chọn sai ít nhất một vùng đều không hoàn tất. Nhóm Gom hai vật suy giảm theo kiểu khác: bộ chọn gần như luôn đúng ở lần đầu, nhưng chỉ 11 trong 29 lượt chọn đúng hoàn tất, vì 15 lượt chưa nhấc đủ hai vật và 3 lượt đã nhấc đủ nhưng trượt tiêu chí cuối. Tổn thất của lệnh gom vì vậy chủ yếu xảy ra sau lần chọn đầu. Ở nhóm Cảnh biến thiên và nhóm Cảnh đông, tổn thất xuất hiện sớm hơn, ngay ở khâu chọn: chỉ 19/30 và 6/12 lượt đúng cả hai vùng ở lần đầu, và cả 13 lượt hoàn thành của nhóm Cảnh biến thiên đều nằm trong 19 lượt chọn đúng đó.
+
+Điểm vùng chỉ xác định pha đầu tiên có sai khác quan sát được, chưa cho biết cơ chế gây ra sai khác. Muốn quy một lượt trượt cho khâu phân biệt ứng viên, cho hiệu chuẩn ảnh hay cho thay đổi bố cục, cần truy tiếp ảnh và pha thực thi của lượt đó, hoặc dùng phép so giữ cố định các yếu tố còn lại. Tách theo cấu hình camera là một ví dụ: trong nhóm Cảnh biến thiên, các lượt lệch camera dùng hiệu chuẩn theo tư thế mới đạt 9/20, còn các lượt lệch camera giữ hiệu chuẩn danh định đạt 4/10; trong nhóm Cảnh đông, hai số đếm tương ứng là 3/8 và 1/4. Hai tập lượt này dùng các cảnh khác nhau, nên chưa thể quy chênh lệch cho việc cập nhật hiệu chuẩn; muốn kiểm chứng, cần chạy cùng bố cục và câu lệnh với hai cách hiệu chuẩn.
+
+\subsubsection{Đối chứng ghép cặp của bộ thuộc tính RGB}
+Phép đối chứng này giữ nguyên câu lệnh, mục tiêu và bộ điều khiển động học nghịch, chỉ thay bộ thuộc tính RGB gốc bằng bộ đã thích nghi, để đo riêng mức thay đổi kết quả do bước thích nghi. Trên 30 cảnh ghép cặp, hệ dùng bộ thuộc tính thích nghi hoàn thành 26/30 lượt (86,7\%, Wilson 95\% 70,3--94,7\%), còn hệ dùng bộ thuộc tính gốc chỉ hoàn thành 5/30 (16,7\%, Wilson 95\% 7,3--33,6\%).
+
+Xét theo cặp, chênh lệch chỉ đi theo một hướng. Có 21 cặp chỉ hệ thích nghi hoàn thành, 5 cặp cả hai cùng hoàn thành, 4 cặp cả hai cùng thất bại, và không cặp nào chỉ hệ gốc hoàn thành. Kiểm định McNemar chính xác hai phía trên 21 cặp bất đồng cho $p=9{,}54\times10^{-7}$. Như vậy, trong các bố cục đã thử, bộ gốc không thắng ở bất kỳ cặp nào, và mức chênh lệch khó có thể xuất hiện do ngẫu nhiên nếu hai cấu hình thực ra tương đương.
+
+Kết luận trên chỉ đứng vững nếu hai lượt trong một cặp thực sự bắt đầu từ cùng điều kiện, nên nhóm kiểm tra mức khớp của điểm xuất phát. Tọa độ ban đầu được ghi của từng vật trùng nhau trong cả 30 cặp, và hai lần chạy dùng cùng khóa cảnh, tư thế đặt yêu cầu và quy tắc ổn định trạng thái mô phỏng. Ở mức ảnh, do trình kết xuất SAPIEN không hoàn toàn tất định, hai ảnh đầu chỉ giống mã băm ở 2/30 cặp; sai khác tuyệt đối trung bình sau giải mã có trung vị $0{,}0025$ và cực đại $0{,}0074$ trên thang 0--255, tức rất nhỏ nhưng khác không (Bảng~\ref{tab:rgb-pairs}). Hiệu quan sát 70 điểm phần trăm vì vậy là hiệu trên các bố cục tái dựng, không phải trên cùng một ảnh. Phép tách vùng ứng viên lại dùng hai ngưỡng cố định trên độ lệch màu so với ảnh nền trong không gian LAB 8 bit của OpenCV (Mục~\ref{sec:modular-arch}), và nhóm chưa khảo sát độ nhạy của kết quả theo ngưỡng này, nên chưa loại trừ được khả năng những pixel nằm sát ngưỡng làm vùng ứng viên khác nhau giữa hai lần chạy.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption[Kết quả từng cặp trong phép đối chứng RGB]{Kết quả từng cặp trong phép đối chứng RGB; mỗi mã C01--C30 là một bố cục với câu lệnh và mục tiêu trùng khóa. 1: hoàn thành, 0: trượt; sai khác ảnh tính trên thang 0--255.}
+\label{tab:rgb-pairs}
+\begin{tabular}{@{}lrrrr@{\hspace{1.3em}}lrrrr@{}}
+\toprule
+Cặp & Thích nghi & Gốc & Sai khác & Cùng băm & Cặp & Thích nghi & Gốc & Sai khác & Cùng băm \\
+\midrule
+C01 & 1 & 1 & 0,0021 & Không & C16 & 1 & 0 & 0,0067 & Không \\
+C02 & 1 & 0 & 0,0001 & Không & C17 & 1 & 0 & 0,0016 & Không \\
+C03 & 0 & 0 & 0,0013 & Không & C18 & 1 & 0 & 0,0016 & Không \\
+C04 & 1 & 1 & 0,0039 & Không & C19 & 0 & 0 & 0,0026 & Không \\
+C05 & 1 & 0 & 0,0069 & Không & C20 & 1 & 0 & 0,0005 & Không \\
+C06 & 1 & 0 & 0,0055 & Không & C21 & 1 & 0 & 0,0074 & Không \\
+C07 & 1 & 0 & 0,0036 & Không & C22 & 1 & 1 & 0,0034 & Không \\
+C08 & 0 & 0 & 0,0045 & Không & C23 & 1 & 0 & 0,0003 & Không \\
+C09 & 1 & 0 & 0,0003 & Không & C24 & 1 & 0 & 0,0000 & Có \\
+C10 & 1 & 0 & 0,0036 & Không & C25 & 1 & 0 & 0,0002 & Không \\
+C11 & 1 & 0 & 0,0033 & Không & C26 & 1 & 0 & 0,0000 & Có \\
+C12 & 1 & 0 & 0,0046 & Không & C27 & 1 & 0 & 0,0021 & Không \\
+C13 & 1 & 0 & 0,0004 & Không & C28 & 1 & 1 & 0,0035 & Không \\
+C14 & 0 & 0 & 0,0028 & Không & C29 & 1 & 0 & 0,0024 & Không \\
+C15 & 1 & 0 & 0,0038 & Không & C30 & 1 & 1 & 0,0020 & Không \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Phép so này còn một giới hạn về cách diễn giải: khi đổi bộ thuộc tính, cả cơ chế chọn lẫn thông tin đầu vào cùng thay đổi, nên kết quả mô tả khác biệt giữa hai cấu hình trên các mục tiêu đã cho chứ chưa định lượng riêng đóng góp của từng thành phần. Một cơ chế chọn chỉ theo ảnh và vị trí, không nhận mục tiêu ngôn ngữ mới, là phép khảo sát bổ sung cần thiết để tách hai phần này.
+
+\subsubsection{Gắp một vật với câu lệnh và điều kiện quan sát khác nhau}
+Bộ nghiệm thu thay đổi câu lệnh và điều kiện ảnh cùng lúc, nên chưa tách được ảnh hưởng của từng yếu tố. Phép thử ở mục này dùng nhiệm vụ đơn giản nhất, gắp một vật trên bộ gỗ mô phỏng, để xét riêng hai điều: kết quả có giữ được khi câu lệnh khác với mẫu câu dùng lúc xây dựng, và kết quả thay đổi thế nào khi bàn và ánh sáng thay đổi. Bảng~\ref{tab:single-wording} trình bày ba cấu hình trên cùng 30 bố cục, mỗi bố cục được chạy một lượt tiếng Anh và một lượt tiếng Việt.
+
+\begin{table}[!htbp]
+\centering
+\caption{Số lượt gắp--đặt hoàn thành trên bộ gỗ mô phỏng.}
+\label{tab:single-wording}
+\begin{tabularx}{\textwidth}{@{}Xccc@{}}
+\toprule
+Điều kiện & EN & VI & Gộp \\
+\midrule
+Câu lệnh giữ riêng, bàn và ánh sáng thay đổi & 29/30 & 28/30 & 57/60 \\
+Câu theo mẫu huấn luyện, bàn và ánh sáng thay đổi & 27/30 & 25/30 & 52/60 \\
+Câu lệnh giữ riêng, cảnh chuẩn & 27/30 & 28/30 & 55/60 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Với câu lệnh giữ riêng trong điều kiện bàn và ánh sáng thay đổi, robot nhấc đúng vật ở 58/60 lượt và hoàn thành 57/60; khoảng Wilson 95\% của tỷ lệ hoàn thành là 83,3--99,4\% cho tiếng Anh và 78,7--98,2\% cho tiếng Việt. Ba lượt chưa hoàn thành cho thấy vì sao cần chấm đến trạng thái cuối. Hai lượt tiếng Việt dừng ở pha gắp. Ở lượt tiếng Anh còn lại, tay máy đã nhấc đúng vật, nhưng khi hạ xuống khay, sai số bám đạt 13~mm và bộ thực thi dừng; nếu chỉ chấm việc nhấc, lượt này đã được tính là đạt.
+
+Ba cấu hình dùng chung bố cục, nên nhóm ghép từng lượt theo khóa bố cục, ngôn ngữ, tập vật đích và khay đích thay vì so ba tỷ lệ độc lập. Bảng~\ref{tab:wording-pairs} trình bày kết quả ghép, với cấu hình A là câu giữ riêng trong cảnh biến thiên. Mỗi phép so có 60 cặp, nhưng chỉ từ 30 bố cục: mỗi bố cục góp một cặp tiếng Anh và một cặp tiếng Việt.
+
+\begin{table}[!htbp]
+\centering
+\caption[Kết quả ghép theo bố cục, mục tiêu và ngôn ngữ]{Kết quả ghép theo bố cục, mục tiêu và ngôn ngữ của hai cấu hình B so với cấu hình A (câu lệnh giữ riêng, điều kiện ảnh biến thiên).}
+\label{tab:wording-pairs}
+\begin{tabularx}{\linewidth}{@{}Xrrrr@{}}
+\toprule
+Cấu hình B & Cùng đạt & Chỉ A đạt & Chỉ B đạt & Cùng trượt \\
+\midrule
+Câu theo mẫu, ảnh biến thiên & 50 & 7 & 2 & 1 \\
+Câu giữ riêng, ảnh chuẩn & 52 & 5 & 3 & 0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Trong phép thử này, diễn đạt khác mẫu câu không đi kèm kết quả kém hơn. Khi so câu giữ riêng với câu theo mẫu huấn luyện trên cùng cảnh biến thiên, 50/60 cặp cùng đạt, 7 cặp chỉ câu giữ riêng đạt và 2 cặp chỉ câu theo mẫu đạt. Tách theo ngôn ngữ (Bảng~\ref{tab:single-wording}), câu giữ riêng đạt 29/30 so với 27/30 ở tiếng Anh và 28/30 so với 25/30 ở tiếng Việt, tức cùng một chiều ở cả hai ngôn ngữ. Ở phép so thứ hai, cùng câu giữ riêng được thử trong cảnh biến thiên và cảnh chuẩn, với 5 cặp nghiêng về cảnh biến thiên và 3 cặp nghiêng về cảnh chuẩn; theo ngôn ngữ, kết quả là 29/30 so với 27/30 ở tiếng Anh và 28/30 so với 28/30 ở tiếng Việt. Vì hai cặp của cùng một bố cục có tương quan (Mục~\ref{sec:protocol}), 60 cặp ở đây không phải 60 quan sát độc lập, nên nhóm kiểm định theo bố cục. Mỗi bố cục được cho một điểm từ 0 đến 2 ở mỗi cấu hình, bằng số ngôn ngữ đạt, và kiểm định dấu chính xác hai phía được tính trên những bố cục có điểm khác nhau giữa A và B. Khi so câu giữ riêng với câu theo mẫu, các cặp bất đồng là 3 so với 1 ở tiếng Anh và 4 so với 1 ở tiếng Việt; gộp theo bố cục, 6 bố cục nghiêng về câu giữ riêng và 2 bố cục nghiêng về câu theo mẫu ($p=0{,}29$). Khi so cảnh biến thiên với cảnh chuẩn, các cặp bất đồng là 3 so với 1 ở tiếng Anh và 2 so với 2 ở tiếng Việt; theo bố cục, kết quả là 3 so với 3 ($p=1$). Cả hai phép so đều không cho thấy khác biệt có ý nghĩa thống kê. Chiều chênh lệch nhất quán ở phép so thứ nhất chỉ cho phép kết luận rằng, trên 30 bố cục này, câu lệnh khác mẫu không làm kết quả kém đi; nó chưa đủ để nói câu giữ riêng tốt hơn câu theo mẫu.
+
+\subsubsection{Kiểm tra nhánh dự đoán tư thế trên ảnh}
+Phần hiệu chỉnh hình học ở Mục~\ref{sec:modular-geometry} bù cho sai số của nhánh dự đoán tư thế. Phép kiểm này đo đầu ra của nhánh đó trước khi hệ thống áp dụng hiệu chỉnh hình học, để biết sai số cần bù lớn cỡ nào. Bảng~\ref{tab:offline-pose} dùng 80 mẫu giữ riêng thuộc 42 bố cục và checkpoint của nhánh dự đoán tư thế đã chọn. Phép so tính trên đầu ra của cấu hình ngoại tuyến, gồm bước chọn vùng của cấu hình huấn luyện và nhánh dự đoán tư thế, trước các bước hiệu chỉnh và thực thi.
+
+Tư thế tham chiếu dùng hệ tọa độ thế giới mô phỏng. Sai số trên mặt phẳng là khoảng cách Euclid theo $x,y$, sai số độ cao là chênh lệch tuyệt đối theo $z$, và sai số hướng là góc quay nhỏ nhất giữa hai tư thế, tính bằng độ từ hai quaternion đơn vị. Cả 80 mẫu đều có đầu ra cho mỗi pha.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Sai số tư thế so với tham chiếu ở phép kiểm giữ riêng. P90 là phân vị 90 của sai số $xy$.}
+\label{tab:offline-pose}
+\begin{tabularx}{\linewidth}{@{}Xrrrrr@{}}
+\toprule
+Pha & Số mẫu & Trung vị $xy$ (mm) & P90 $xy$ (mm) & Trung vị $|z|$ (mm) & Góc trung vị ($^\circ$) \\
+\midrule
+Gắp & 80 & 5,19 & 234,30 & 1,43 & 30,16 \\
+Đặt & 80 & 47,23 & 294,23 & 7,85 & 31,08 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Sai số tư thế có đuôi dài ở cả hai pha. Trung vị sai số $xy$ của tư thế gắp là 5,19~mm, còn của tư thế đặt là 47,23~mm, nhưng phân vị 90 của cả hai pha đều vượt 230~mm. Như vậy có một nhóm dự đoán lệch xa hơn trung vị nhiều lần, và sai số tương ứng có thể bao gồm cả việc chọn sai vùng. Vì bước chọn vùng nằm trong cấu hình được đo, phép kiểm chưa tách riêng chất lượng hồi quy khi nhánh dự đoán được cấp đúng vùng; bảng là chẩn đoán đầu ra trước hiệu chỉnh, không phải tỷ lệ thao tác thành công của ứng dụng.
+
+\subsubsection{Đóng góp của nhánh dự đoán tư thế trong toàn trình}
+\label{sec:pose-ablation}
+Bảng~\ref{tab:offline-pose} cho thấy nhánh dự đoán tư thế còn sai số lớn, nên cần trả lời trực tiếp câu hỏi: hệ phân rã có cần nhánh này không, hay đạt được kết quả tương tự chỉ bằng hình học. Nhóm chạy lại toàn bộ 162 lượt nghiệm thu hai lần, trên cùng mã nguồn, cùng cảnh, cùng câu lệnh và cùng thiết lập. Lần thứ nhất dùng hệ như đã mô tả. Ở lần thứ hai, tư thế của nhánh dự đoán được thay bằng một tư thế chỉ suy từ hình học: $x,y$ là tâm vùng vật và tâm khay đã chọn, độ cao gắp là trung vị độ cao tiếp xúc trong tập huấn luyện theo hình dạng vật mà bộ thuộc tính nhận ra, độ cao đặt là trung vị độ cao đặt, và hướng kẹp dùng cùng kiểu nghiêng 70° của các hiệu chỉnh hình học, với hai má kẹp đóng vuông góc với trục chính của mặt nạ vật chiếu xuống mặt bàn. Bộ chọn vật và khay, các hiệu chỉnh hình học, động học nghịch và lớp an toàn giữ nguyên, nên khác biệt giữa hai lần chạy chỉ đến từ nguồn tư thế. Quy tắc hình học được viết trước khi chạy và không được tinh chỉnh theo kết quả. Trên 80 mẫu giữ riêng, nó lệch tâm gắp tham chiếu trung vị 3--7~mm ở các hình dạng có từ bốn mẫu trở lên, nhưng hướng kẹp chỉ trùng với hướng của tư thế tham chiếu ở 18/32 mẫu khối hộp; ở phần còn lại, tư thế tham chiếu kẹp xoay khoảng 90°.
+
+Vì 162 lượt là 162 cảnh khác nhau, mỗi lượt cho một cặp độc lập, và kiểm định McNemar chính xác áp dụng trực tiếp. Trước khi so hai nguồn tư thế, nhóm kiểm tra độ lặp lại của mô phỏng: lần chạy mới với nhánh dự đoán cho cùng kết quả với phiên nghiệm thu gốc ở 160/162 lượt, và hai lượt khác nhau đều là lượt trượt ở phiên gốc nhưng đạt ở lần chạy mới (lệnh đơn đạt 51/60 so với 50/60).
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Tỷ lệ thành công khi dùng nhánh dự đoán tư thế và khi thay nó bằng tư thế hình học, ghép cặp theo lượt. Cột ``Dự đoán'' dùng nhánh dự đoán tư thế; hai cột bất đồng đếm số lượt chỉ một cấu hình đạt; $p$ theo kiểm định McNemar chính xác.}
+\label{tab:pose-ablation}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xrrrrr@{}}
+\toprule
+\textbf{Nhóm lượt} & \textbf{Dự đoán} & \textbf{Hình học} & \textbf{Chỉ dự đoán} & \textbf{Chỉ hình học} & \textbf{$p$} \\
+\midrule
+Lệnh đơn tiếng Anh & 24/30 & 21/30 & 5 & 2 & 0,45 \\
+Lệnh đơn tiếng Việt & 27/30 & 21/30 & 7 & 1 & 0,070 \\
+Lệnh đơn gộp & 51/60 & 42/60 & 12 & 3 & 0,035 \\
+Cảnh biến thiên & 13/30 & 9/30 & 5 & 1 & 0,22 \\
+Gom hai vật & 11/30 & 4/30 & 8 & 1 & 0,039 \\
+Cảnh đông & 5/12 & 3/12 & 2 & 0 & 0,50 \\
+Mọi lượt có lệnh hợp lệ & 80/132 & 58/132 & 27 & 5 & $1{,}1\times10^{-4}$ \\
+Đối chứng âm & 29/30 & 29/30 & 0 & 0 & 1 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Bỏ nhánh dự đoán làm hệ kém đi rõ rệt (Bảng~\ref{tab:pose-ablation}). Trên 60 lệnh đơn, tỷ lệ hoàn thành giảm từ 85,0\% (Wilson 95\%: 73,9--91,9\%) xuống 70,0\% (57,5--80,1\%); 12 lượt chỉ đạt với nhánh dự đoán, so với 3 lượt chỉ đạt với hình học ($p=0{,}035$). Trên cả 132 lượt có lệnh hợp lệ, số cặp bất đồng là 27 so với 5 ($p=1{,}1\times10^{-4}$), và không nhóm nào đảo chiều. Đối chứng âm không đổi, đúng như dự kiến, vì việc từ chối lệnh diễn ra trước khi tư thế được tính.
+
+Các lượt hỏng của cấu hình hình học cho biết phần nào của tư thế quan trọng. Ở 12 lệnh đơn chỉ đạt với nhánh dự đoán, ở 11 lượt bộ hiệu chỉnh xếp vật vào nhóm hình dạng không có hiệu chỉnh hoặc chưa chắc chắn, nên tư thế hình học đi thẳng tới bộ thực thi; 8 trong 12 lượt là khối hộp hoặc khối lập phương. Năm lượt kết thúc khi tay kẹp đã mở nhưng vật không nằm trong khay (bốn lượt trong số đó đã nhấc được vật), bảy lượt dừng chuyển động trước khi hoàn tất. Ở nhóm Gom hai vật, 6/8 lượt chỉ đạt với nhánh dự đoán hỏng vì bước kiểm tra trước không tìm được vật nào mà tay máy với tới với tư thế hình học. Vị trí $x,y$ của quy tắc hình học sát với tham chiếu, còn hướng kẹp thì không, nên giải thích hợp lý nhất là nhánh dự đoán đóng góp chủ yếu qua hướng kẹp và độ dịch nhỏ quanh tâm vùng. Phép thử này chưa chứng minh trực tiếp điều đó, vì nó thay cả tư thế cùng lúc.
+
+Kết luận cần được giới hạn đúng phạm vi. Phép so cho thấy nhánh dự đoán trên đặc trưng SmolVLA tốt hơn một quy tắc hình học đơn giản không được tinh chỉnh, chứ không cho thấy nó tốt hơn mọi cách tính tư thế bằng hình học; một quy tắc chọn hướng kẹp theo kích thước vật, hoặc mở rộng các hiệu chỉnh hình học cho khối hộp, có thể thu hẹp khoảng cách này. Về thời gian, bỏ nhánh dự đoán rút một yêu cầu từ trung vị 1283~ms xuống 81~ms, nhưng như đã nêu ở Mục~\ref{sec:modular-dataflow}, phần suy luận này chỉ chiếm vài phần trăm thời gian một lượt, nên không bù được 15 điểm phần trăm tỷ lệ hoàn thành bị mất.
+
+\subsubsection{Kiểm tra cấu hình điều khiển dùng ACT}
+Trên 30 cảnh ghép theo bố cục và mục tiêu, với câu lệnh tiếng Anh, hệ phân rã hoàn thành 29 lượt, còn cấu hình ACT hết thời gian ở cả 30 lượt. Câu lệnh ở đây thuộc kịch bản và chỉ dùng để xác định mục tiêu chấm; bản ghi cấu hình ACT xác nhận mô hình không nhận câu lệnh làm đầu vào trong phép thử này. Hai hệ khác nhau cả về việc dùng ngôn ngữ, biểu diễn hành động lẫn đường thực thi, nên số đếm này so hai cấu hình tích hợp chứ không quy được cho một thành phần riêng; phép so dùng chung cơ chế ngôn ngữ và thực thi là đối chứng RGB ở trên.
+
+\subsubsection{Kiểm tra bằng câu lệnh nhập trực tiếp}
+\label{sec:operator-rehearsal}
+Các phép thử ở trên dùng câu lệnh chuẩn bị trước, nên chưa cho biết hệ thống phản ứng thế nào với câu do người dùng tự viết. Phiên nhập lệnh trực tiếp kiểm tra điều này: người vận hành tự gõ câu lệnh trên các cảnh đã chuẩn bị. Phiên chính có 135 lượt mới; Bảng~\ref{tab:operator-cohorts} trình bày riêng các lượt mới và số gộp sau khi nhập thêm 15 bản ghi từ phiên trước.
+
+\begin{table}[!htbp]
+\centering
+\caption{Kết quả phiên nhập lệnh. Mỗi ô ghi số lượt đạt trên số lượt đã chấm.}
+\label{tab:operator-cohorts}
+\begin{tabularx}{\linewidth}{@{}Xrrr@{}}
+\toprule
+Nhóm & Lượt mới & Phiên trước & Gộp \\
+\midrule
+Lệnh đơn & 24/81 & 5/9 & 29/90 \\
+Lệnh gom & 1/27 & 2/3 & 3/30 \\
+Đối chứng âm và ca biên & 20/27 & 3/3 & 23/30 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Tỷ lệ lệnh đơn ở phiên này (29/90 gộp) thấp hơn nhiều so với bộ nghiệm thu, và phần lớn lượt trượt dừng trước khi tay máy chuyển động. Trong 81 lệnh đơn mới, 54 lượt dừng trước chuyển động: 29 lượt không tìm thấy vật phù hợp, 13 lượt bị đánh giá là mơ hồ và 12 lượt là lệnh không hợp lệ. Trong phần nhập từ phiên trước, hai lượt dừng trước chuyển động gồm một lượt mơ hồ và một lượt không tìm thấy vật phù hợp. Cách phân tổ theo trạng thái hệ thống trả về cho biết lượt dừng ở khâu phân tích câu lệnh và chọn ứng viên, nhưng chưa phân biệt được câu nằm ngoài phạm vi bộ luật với trường hợp vật thực sự vắng mặt.
+
+Một phiên phát triển khác gặp lỗi ghi kết quả ở tám lượt; các lượt đó không nằm trong mẫu số của phiên này cũng như của bộ nghiệm thu 162 lượt. Giới hạn chính của phiên nhập lệnh là nó khác tập chạy tự động về bố cục, câu lệnh, điều kiện ảnh và bước kiểm tra chỉ dẫn, nên mỗi tỷ lệ chỉ mô tả giao thức của chính nó. Hồ sơ lưu câu nhập và kết quả của từng lượt, nhưng chưa mô tả mức làm quen của người vận hành theo một giao thức chuẩn. Muốn ước lượng độ tin cậy với người dùng mới, cần ghép theo bố cục, mục tiêu, phiên bản phần mềm và quy tắc đặt lại, xác định trước điều kiện tuyển và nội dung hướng dẫn, và ghi lại mọi trợ giúp trong phiên.
+
+Một phép kiểm ngoại tuyến tiến gần hơn tới câu hỏi đổi đích. Trên 38 bố cục giữ riêng, nhóm thử hai câu lệnh chỉ đến các vật và khay khác nhau, dùng chung ảnh đầu và tập vùng ứng viên của từng bố cục. Cấu hình chọn vùng ở giai đoạn huấn luyện chọn đúng vật cho cả hai câu ở 21/38 cặp, và chọn đúng cả vật lẫn khay cho cả hai câu ở 8/38 cặp. Đây là phản ứng của một thành phần trước hai yêu cầu khác nhau; độ tin cậy toàn trình khi đổi đích vẫn cần phép kiểm có kiểm soát mô tả ở Mục~\ref{sec:protocol}.
+
+\subsubsection{Lần chạy trước khi thích nghi bộ thuộc tính}
+Trước khi bộ phân loại thuộc tính RGB được thích nghi, hệ thống đã được chạy tự động trên 162 lượt với cấu hình và bố cục riêng, và kết quả của lần chạy này là lý do dẫn tới bước thích nghi. Hai nhóm lệnh đơn chỉ đạt 7/30 với tiếng Anh và 6/30 với tiếng Việt, tức 13/60 lượt gộp (21,7\%, Wilson 95\% 13,1--33,6\%). Nhóm Cảnh biến thiên đạt 0/30, nhóm Gom hai vật đạt 1/30, nhóm Cảnh đông đạt 0/12, trong khi nhóm ca biên vẫn đạt 25/30. Tổn thất nằm trước khâu thực thi: chỉ 19/60 lượt lệnh đơn bắt đầu chuyển động, phần lớn số còn lại dừng trước khi tay máy kịp di chuyển.
+
+Ảnh từ 162 lượt trước thích nghi trở thành nguồn dữ liệu phát triển cho bộ thuộc tính RGB. Để tránh rò rỉ giữa tập khớp và tập chọn, quy trình chia theo bố cục bằng mã băm SHA-256 của khóa khởi tạo. Trong 106 bố cục thuộc nhánh khớp tham số, tám bố cục dùng hiệu chuẩn danh định dù tư thế camera mô phỏng đã lệch, nên chỉ 98 bố cục còn lại được dùng để khớp bộ thuộc tính. Nhánh chọn trọng số gồm 56 bố cục, trong đó có 49 lượt yêu cầu thao tác và bảy đối chứng âm. Với trọng số kết hợp được chọn là $0{,}65$, số lượt chọn đúng cả vùng vật và vùng khay ở lần đầu tăng từ 13/49 lên 48/49. Con số này đo trên chính tập dùng để chọn trọng số nên lạc quan theo thiết kế; bằng chứng độc lập cho bộ thuộc tính là bộ nghiệm thu và phép đối chứng RGB ở các mục trước.
+
+Phiên trước thích nghi và bộ nghiệm thu dùng các khóa cảnh khác nhau, còn mỗi cặp đối chứng RGB dùng lại một trong 30 bố cục lấy từ bộ nghiệm thu. Việc đối chiếu khóa trong Bảng~\ref{tab:partition-audit} phát hiện được lượt dùng lại cùng định danh, nhưng không loại trừ các ảnh tương đương được dựng dưới định danh khác.
+
+\subsubsection{Thử điều chỉnh sau khi nghiệm thu}
+Sau khi hoàn tất bộ nghiệm thu, nhóm thử một bản điều chỉnh nhắm vào nhóm Gom hai vật, nhóm có tổn thất sau lần chọn đầu lớn nhất. Bản điều chỉnh lấy thông tin màu khay từ ảnh có khay trống và thử thêm các góc tiếp cận quanh trục kẹp. Trên 108 ca phát triển lấy từ các nhóm đã chấm, kết quả nhóm Gom hai vật tăng từ 11/30 lên 13/30; nhóm Cảnh biến thiên giữ 13/30, nhóm Cảnh đông giữ 4/12, nhóm Đối chứng âm giữ 29/30 và các ca gắp đơn kiểm tra nhanh giữ 6/6. Hai cảnh gom vật cải thiện và không cảnh nào giảm điểm trong lần chạy này.
+
+Hai ca cải thiện này chỉ được xem là bằng chứng thăm dò, vì có hai nguồn bất định. Tọa độ vật ban đầu trùng theo dữ liệu ghi nhận, nhưng ảnh đầu chỉ giống nhau đến từng byte ở 9/108 cặp; và bộ lập kế hoạch không chọn góc tiếp cận bổ sung ở bất kỳ lượt nào, nên chưa rõ phần nào của bản điều chỉnh, nếu có, tạo ra khác biệt.
+
+\subsubsection{Đặt hai hướng tiếp cận cạnh nhau}
+\label{sec:results-compare}
+Hai hướng tiếp cận được đo trên các tập cảnh khác nhau, nên phép so dưới đây là so toàn hệ thống, không phải so có kiểm soát. Trên lệnh gắp một vật, checkpoint c4b của mô hình đầu cuối hoàn thành 4/60 lượt trên tập TEST seed 10 (Wilson 95\% 2,6--15,9\%) và lần tinh chỉnh cuối đạt tối đa 9/60 (Wilson 95\% 8,1--26,1\%, Mục~\ref{sec:e2e-final}), còn hệ phân rã hoàn thành 50/60 lượt trên bộ nghiệm thu (72,0--90,7\%). Khoảng Wilson của mọi cấu hình đầu cuối đều nằm dưới khoảng của hệ phân rã. Phép so có kiểm soát gần nhất là phép thử ACT trên bộ khối gỗ ở mục trước, với cùng 30 cảnh và câu lệnh tiếng Anh.
+
+Khác biệt giữa hai hướng nằm chủ yếu ở khâu chọn vật chứ không ở khâu gắp. Mô hình c4b gắp được vật ở 35/60 lượt, so với 52/60 lượt nhấc đủ của hệ phân rã trên lệnh đơn; trong khi đó, ở khâu chọn đúng vật, chênh lệch lớn hơn nhiều (9/60 so với 54/60).
+
+Hai cột ``chọn đúng'' được đo theo định nghĩa khác nhau: với mô hình đầu cuối là vật đầu tiên được nâng có thuộc tập đích hay không (Chương~\ref{sec:e2e}), còn với hệ phân rã là điểm vùng ở lần suy luận đầu (Mục~\ref{sec:protocol}). Dù vậy, mẫu hình này phù hợp với chẩn đoán ở Mục~\ref{sec:e2e-diagnosis}: khi khâu chọn vật được giám sát trực tiếp bằng nhãn thuộc tính, phần chuyển động còn lại, do động học nghịch và bộ nội suy quỹ đạo đảm nhận, đạt độ tin cậy cao trong mô phỏng.

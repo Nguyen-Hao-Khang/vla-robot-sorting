@@ -6,10 +6,10 @@ Báo cáo khoa học của đề tài, viết bằng LaTeX, tiếng Việt.
 
 ```bash
 cd report
-latexmk -pdf main.tex
+latexmk -xelatex main.tex
 ```
 
-Cần TeX Live hoặc MiKTeX có gói `vntex`. CI biên dịch báo cáo ở mỗi pull request có thay đổi trong `report/` và đính kèm `main.pdf` trong mục Artifacts của lần chạy. Không commit file PDF.
+Bản nộp dùng XeLaTeX và Times New Roman đã cài trên máy. Trên Windows cũng có thể chạy Tectonic dùng XeTeX với tệp main.tex. CI kiểm tra bản xem trước bằng pdfLaTeX với gói vntex. PDF nộp được lưu ngoài repo.
 
 ## Cấu trúc
 
@@ -17,18 +17,24 @@ Cần TeX Live hoặc MiKTeX có gói `vntex`. CI biên dịch báo cáo ở m�
 |---|---|
 | `main.tex` | File gốc: thông tin môn học, thứ tự chương |
 | `setup/` | Gói, định dạng, bảng thuật ngữ, trang bìa |
-| `chapters/01-introduction.tex` | Chương 1. Giới thiệu |
-| `chapters/02-background.tex` | Chương 2. Cơ sở lý thuyết và công trình liên quan |
-| `chapters/03-hardware.tex` | Chương 3. Phần cứng và hệ thu nhận |
-| `chapters/04-method.tex` | Chương 4. Phương pháp |
-| `chapters/05-experiments.tex` | Chương 5. Thực nghiệm và kết quả |
-| `chapters/06-conclusion.tex` | Chương 6. Thảo luận và kết luận |
+| `chapters/00-frontmatter.tex` | Lời cam đoan, sử dụng công cụ AI, lời cảm ơn |
+| `chapters/00-abstract.tex, 00-abstract-en.tex` | Tóm tắt tiếng Việt và tiếng Anh |
+| `chapters/ch01-introduction.tex` | Chương 1. Giới thiệu và đặt vấn đề |
+| `chapters/ch02-background.tex` | Chương 2. Cơ sở lý thuyết và công trình liên quan |
+| `chapters/ch03-specification.tex` | Chương 3. Đặc tả nhiệm vụ và kiến trúc hệ thống |
+| `chapters/ch04-platform.tex` | Chương 4. Nền tảng thực nghiệm: tay máy, camera và mô phỏng |
+| `chapters/ch05-end-to-end.tex` | Chương 5. Tinh chỉnh mô hình VLA đầu cuối |
+| `chapters/ch06-modular-application.tex` | Chương 6. Hệ phân rã và ứng dụng phân loại |
+| `chapters/ch07-evaluation.tex` | Chương 7. Thiết kế thực nghiệm và kết quả |
+| `chapters/ch08-conclusion.tex` | Chương 8. Kết luận và kế hoạch giai đoạn tiếp theo |
+| `chapters/appA-contributions.tex` | Phụ lục A. Phân công |
+| `chapters/appB-configurations.tex` | Phụ lục B. Cấu hình huấn luyện, mã nguồn và minh chứng |
 | `references.bib` | Tài liệu tham khảo |
-| `figures/` | Hình ảnh |
+| `figures/` | Hình ảnh; sơ đồ draw.io ở `figures/diagrams` |
 
 ## Phân công
 
-Mỗi chương có một người phụ trách, ghi trong kế hoạch dự án (`docs/project-plan.md`). Trước khi merge, người phụ trách tự kiểm tra:
+Mỗi chương có một người phụ trách, ghi trong Phụ lục A. Trước khi merge, người phụ trách tự kiểm tra:
 
 - mỗi khẳng định có trích dẫn hoặc số liệu đi kèm;
 - mỗi số liệu khớp với log gốc;

@@ -1,6 +1,6 @@
 # VLA Robot Sorting
 
-Language-conditioned object sorting on the Panthera-HT robot arm with a small vision-language-action (VLA) model. An operator types a command in Vietnamese or English, such as *"put the red cube in the left tray"*. The model reads camera images, the command and the joint state, and outputs joint targets that pick the named object and place it in the named container.
+Language-conditioned object sorting for Panthera-HT. In the evaluated RoboTwin/SAPIEN application, a Vietnamese or English command and workspace RGB drive object and tray selection and a learned grasp-and-place pose head. The motion executor converts those poses into joint and gripper commands.
 
 [![CI](https://github.com/Nguyen-Hao-Khang/vla-robot-sorting/actions/workflows/ci.yml/badge.svg)](https://github.com/Nguyen-Hao-Khang/vla-robot-sorting/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -26,8 +26,8 @@ Language-conditioned object sorting on the Panthera-HT robot arm with a small vi
 
 | | |
 |---|---|
-| Input | Wrist-camera and workspace-camera RGB images (320×240), joint positions of the 6-DoF arm and the gripper, a free-form command in Vietnamese or English |
-| Output | A chunk of joint-position targets, executed at 15 Hz |
+| Input | Workspace RGB (320×240) and a Vietnamese or English command. The wrist camera supports recording and monitoring. |
+| Output | Selected object and tray, grasp and place poses, and joint and gripper commands from the motion executor |
 | Task | Sort wooden blocks by colour, shape or size: pick the named object (or any member of the named class) and place it in the named container ([task specification](docs/task-spec.md)) |
 | Robot | Panthera-HT (HighTorque Robotics), 6 joints, two-finger gripper, 860 mm reach |
 | Constraints | Inference on a 6 GB GPU without bf16; 30–50 real demonstrations; Vietnamese is rare in public robot datasets; the real arm must run behind a safety layer |
@@ -40,9 +40,13 @@ Language-conditioned object sorting on the Panthera-HT robot arm with a small vi
 4. Integrate the model with the arm into a complete sorting application.
 5. Evaluate recognition, language understanding and manipulation reliability, in simulation and on the real arm.
 
-Sorting by printed identity and semantic category (milk cartons, numbered boxes, bottles) is an extension: part of the simulated data and evaluation, and on the real arm if time permits.
+The reported evaluation covers the simulated wooden kit. Sorting milk cartons, numbered boxes, and bottles is an extension.
 
 ## Method
+
+The reported simulation evaluation uses a frozen SmolVLA-derived vision-language encoder, a trained pose head, an adapted RGB attribute selector, and inverse kinematics. The policy can observe the scene again after a placement to continue a group request. The research report explains the model, scorer, and the hardware commissioning plan in [the LaTeX sources](report/main.tex).
+
+The workflow below describes the repository's demonstration-recording and joint-action development path.
 
 ```mermaid
 flowchart LR
@@ -62,9 +66,9 @@ flowchart LR
 
 1. **Simulation data.** A scripted expert in RoboTwin picks and places objects on randomised layouts. It plans with CuRobo and reads object poses from the simulator. A recorder samples joint states, joint targets and both camera streams at 15 Hz and keeps successful episodes ([ADR 0003](docs/adr/0003-data-sources.md)).
 2. **Commands.** A language model writes several Vietnamese and English phrasings for each (object, container) pair. A separate set of free commands, one per evaluation scene and edited by hand, serves as the held-out test set.
-3. **Fine-tuning.** The team fine-tunes a small VLA with LeRobot. The candidates are SmolVLA and Evo-1 ([ADR 0005](docs/adr/0005-vla-model-selection.md)). ACT, trained on the same data without language, is the baseline.
+3. **Fine-tuning.** The development paths include SmolVLA and Evo-1 ([ADR 0005](docs/adr/0005-vla-model-selection.md)). ACT was evaluated as a separate control configuration.
 4. **Deployment.** A policy server runs the checkpoint in the LeRobot environment and answers the simulator or the robot controller over a local socket. Every action passes a safety layer before execution ([ADR 0004](docs/adr/0004-safety-layer.md)).
-5. **Real-robot adaptation.** The team records 30–50 teleoperated demonstrations on the real arm and compares training on simulation data, real data, and both.
+5. **Real-robot adaptation.** Planned work includes collecting teleoperated demonstrations and evaluating transfer after hardware commissioning.
 
 Details: [architecture](docs/architecture.md), [data and training](docs/data-and-training.md).
 
@@ -74,28 +78,42 @@ Details: [architecture](docs/architecture.md), [data and training](docs/data-and
 |---|---|
 | Panthera-HT scenes in RoboTwin (7 scene levels) | Working |
 | Scripted expert and demonstration recorder | Working on the fixed levels |
-| Procedural sorting scenes and bilingual template commands | Implemented and unit-tested; first simulator run pending |
+| Procedural sorting scenes and bilingual commands | Exercised in the simulation study |
 | Conversion to LeRobot format | Working |
-| Policy server and simulator client | Implemented; not yet run with a fine-tuned checkpoint |
-| Bilingual command generation | Not started |
-| VLA model selection | In progress |
-| Safety layer | Joint position, velocity, acceleration and jerk checks implemented; workspace box, watchdog and E-stop pending |
-| Automated evaluation script | Not started |
-| Real robot | Awaiting delivery |
+| Pose-based application | Tested on Panthera-HT in RoboTwin/SAPIEN |
+| Bilingual operator input | Tested in a separate rehearsal protocol |
+| Automated scoring | 162 simulation outcomes in the reported evaluation |
+| Research report | Source in `report/` |
+| Physical Panthera-HT | Commissioning and evaluation pending |
 
 Timeline and milestones: [project plan](docs/project-plan.md).
 
 ## Results
 
-No evaluation has been run yet. The experiments below are fixed in advance by the [evaluation protocol](docs/evaluation-protocol.md): at least 30 trials per condition, success rates with Wilson 95% confidence intervals, shared scene seeds across compared conditions.
+The automated simulation evaluation scored 132 action requests and 30 refusal checks with a frozen scorer.
 
-| ID | Experiment | Conditions | State |
-|---|---|---|---|
-| E1 | Simulation | Vietnamese vs English; training-style vs held-out test commands | Pending |
-| E2 | Language ablation | Fine-tuned VLA vs ACT on identical scenes | Pending |
-| E3 | Real robot | Trained on simulation only, real only, simulation + real | Pending |
+| Cohort | Passed |
+|---|---:|
+| Single-object requests | 50/60 (83.3%, Wilson 95% 72.0–90.7%) |
+| Two-object group requests | 11/30 |
+| Varied scenes | 13/30 |
+| Dense and limit-testing scenes | 4/12 |
+| Refusal checks | 29/30 |
 
-Each reported number will link to the commit, configuration, seeds and raw evaluation log that produced it.
+On 30 reconstructed paired layouts, the adapted RGB attribute selector completed 26/30 trials and the original selector completed 5/30. The ACT configuration timed out on all 30 trials in its separate integration check. The report describes the differences in input and execution for that comparison. The [evaluation chapter](report/chapters/ch07-evaluation.tex) also reports separate operator-entered trials and describes the limits of transfer to physical hardware.
+
+In a paired ablation on the same 162 scenes, replacing the learned pose head with a geometric rule lowered all positive requests from 80/132 to 58/132 (exact McNemar p = 1.1e-4).
+
+### Evidence
+
+| Resource | Contents |
+|---|---|
+| [Evidence dataset](https://huggingface.co/datasets/vla-robot-sorting/vla-robot-sorting-evidence) | Run records of every reported suite, the evaluation kit, the analysis notebook with its data, and the Colab training notebooks |
+| [Analysis notebook](tools/report/vrs_analysis.ipynb) | Recomputes every rate, interval and test in the report from the run records |
+| [Colab notebooks](https://drive.google.com/drive/folders/1XNb0ZQDAFpIUJn1bMVvky85A24rWea5P) | SmolVLA and Evo-1 training trials, openable in Colab |
+| [Modular application](tools/modular/README.md) | The evaluated code, byte-identical to the reported runs |
+
+The generic commands below cover development tasks. Reproducing a reported run needs the evaluation kit and the SmolVLA checkpoint described in [`tools/modular`](tools/modular/README.md).
 
 ## Installation
 
@@ -141,7 +159,7 @@ python tools/twin/policy_bridge.py serve --checkpoint outputs/smolvla/checkpoint
 python tools/twin/twin_console.py --executor policy --policy-server 127.0.0.1:5555 --level 2
 ```
 
-Automated evaluation (step 5) arrives with the evaluation script listed in the [project plan](docs/project-plan.md).
+The modular application and its scenario suites are run as described in [`tools/modular`](tools/modular/README.md).
 
 ## Repository layout
 
@@ -150,8 +168,11 @@ vla-robot-sorting/
 ├── tools/
 │   ├── twin/                 Simulation scenes, scripted expert, recorder, LeRobot converter,
 │   │                         policy server, interactive console
+│   ├── modular/              Modular sorting application evaluated in the report
+│   ├── report/               Analysis notebook behind the report's numbers
+│   ├── data/                 Command templates and test-command drafting
 │   ├── setup/                Host setup and environment checks
-│   └── train/                Unattended Kaggle training run
+│   └── train/                Kaggle and Modal training runs
 ├── src/vla_robot_sorting/
 │   ├── contracts/            Data types for joint paths, trajectories and safety reports
 │   └── safety/               Safety validators applied before execution
@@ -159,6 +180,7 @@ vla-robot-sorting/
 ├── notebooks/                Kaggle training notebook
 ├── tests/                    Unit tests (no GPU, simulator or network needed)
 ├── docs/                     Technical documentation and architecture decisions
+├── report/                   LaTeX sources of the capstone report
 └── .github/                  CI, issue forms, Dependabot
 ```
 

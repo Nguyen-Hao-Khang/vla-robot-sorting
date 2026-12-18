@@ -270,6 +270,7 @@ def run_actions(
     actions = 0
     error = None
     stopped = False
+    action_budget_exhausted = False
     for step in range(1, max_actions + 1):
         if with_images:
             state, images = twin.record_frame(size)
@@ -300,16 +301,20 @@ def run_actions(
             for t in plan.command.targets
         ):
             break
+    else:
+        action_budget_exhausted = True
     if recover:
         twin._recover(ArmTag("left"))
         twin._settle(60)
     return {
         "lifted": tracker.order,
         "episode_time_s": round(actions / fps, 2),
+        "action_budget_exhausted": action_budget_exhausted,
         "safety_interventions": safety.interventions,
         "safety_stop": stopped,
         "safety_reasons": dict(reasons.most_common()),
         "executor_phase": None,
+        "infra_error": error,
         "summary": error or f"{actions} actions",
     }
 
@@ -445,15 +450,22 @@ def git_commit() -> str:
 
 def episode_record(run: dict, index: int, plan: EpisodePlan, before, after, result) -> dict:
     command = plan.command
-    timed_out = result["episode_time_s"] > TIME_LIMIT_S
+    # The action budget is TIME_LIMIT_S * fps, so a policy that never finishes ends exactly at the
+    # limit: count that as a timeout. The final state is still judged, so a goal reached on the
+    # last action counts as a success.
+    timed_out = result.get("action_budget_exhausted", False) or (
+        result["episode_time_s"] > TIME_LIMIT_S
+    )
     verdict = em.judge_episode(
         before, after, command.targets, command.destination, result["lifted"], result["safety_stop"]
     )
-    if timed_out:
+    if result["episode_time_s"] > TIME_LIMIT_S:
         verdict["success"] = False
     phase = None
     if not verdict["success"]:
-        if result["safety_stop"]:
+        if result.get("infra_error"):
+            phase = "infra error"  # policy server or transport failure, not robot behaviour
+        elif result["safety_stop"]:
             phase = "safety stop"
         elif timed_out:
             phase = "timeout"
@@ -482,6 +494,7 @@ def episode_record(run: dict, index: int, plan: EpisodePlan, before, after, resu
         "after": after,
         **verdict,
         "timed_out": timed_out,
+        "action_budget_exhausted": result.get("action_budget_exhausted", False),
         "lifted": result["lifted"],
         "episode_time_s": result["episode_time_s"],
         "safety_interventions": result["safety_interventions"],

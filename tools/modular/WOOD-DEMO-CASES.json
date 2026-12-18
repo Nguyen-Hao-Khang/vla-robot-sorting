@@ -1,0 +1,50 @@
+{
+  "schema": "fresh-kit-v0-bilingual-v1",
+  "suite": "wood-demo",
+  "family": "kit-v0",
+  "n_layouts": 2,
+  "source_sha256": "bd77f39603b51a8cbcf18d85b4f1e23b842cf16dc9edc031ee0d60453f47320a",
+  "robotwin_source_sha256": "89e320336a4ea4c7e4110193f3a10c155071519f2f0dfc27181b35fce054ca5a",
+  "cases": [
+    {
+      "seed": 925120000,
+      "layout_seed": 925120000,
+      "language": "en",
+      "task": "Please pick up the cylinder and leave it in the deep tray for this demonstration.",
+      "target": "small natural cylinder",
+      "destination": "middle black deep rectangle container",
+      "plan_sha256": "68a85059525a4a2f183987390f497a04c7b2f5bc34c0b52c49cd3579f6758719",
+      "command_source": "demo-authored"
+    },
+    {
+      "seed": 925120001,
+      "layout_seed": 925120000,
+      "language": "en",
+      "task": "Please pick up the large object and leave it in the grey tray for this demonstration.",
+      "target": "large natural triangular prism",
+      "destination": "right grey shallow rectangle container",
+      "plan_sha256": "ffa6cd513e73c30db08a1264da41303ae17d6f0c70821ede92da7619b2023fe7",
+      "command_source": "demo-authored"
+    },
+    {
+      "seed": 925120010,
+      "layout_seed": 925120010,
+      "language": "vi",
+      "task": "Hãy nhấc khối hộp chữ nhật rồi đặt vào thùng bên phải, giúp tôi.",
+      "target": "large natural cuboid",
+      "destination": "right grey deep rectangle container",
+      "plan_sha256": "a04d9b54c63260e63ade6c13f7a9f655701076a520a9baa5b0d7cf887e43ddc4",
+      "command_source": "demo-authored"
+    },
+    {
+      "seed": 925120011,
+      "layout_seed": 925120010,
+      "language": "vi",
+      "task": "Hãy nhấc khối bán trụ rồi đặt vào khay bên trái, giúp tôi.",
+      "target": "small orange half cylinder",
+      "destination": "left grey shallow rectangle container",
+      "plan_sha256": "d0c0e0e8027cb6d29b325e91e43bad09ec2bee80d3c33839c1353722468df8b0",
+      "command_source": "demo-authored"
+    }
+  ]
+}

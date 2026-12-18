@@ -7,6 +7,7 @@ repos:
       - id: check-added-large-files
         args: ["--maxkb=1024"]
       - id: end-of-file-fixer
+        exclude: ^tools/modular/.*\.py$
       - id: trailing-whitespace
   - repo: local
     hooks:

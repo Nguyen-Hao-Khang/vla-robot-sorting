@@ -275,6 +275,208 @@ def seed_everything(text: str) -> None:
     torch.manual_seed(value)
 
 
+def build_paired_commands(
+    scene: st.Scene,
+    rng: random.Random,
+    k: int,
+    bank: dict[str, dict[str, list[str]]],
+    languages: tuple[str, ...] = ("en", "vi"),
+) -> list[tuple[st.Command, str]]:
+    """Build K counterfactual commands on the same initial scene:
+      0: object A -> tray 1
+      1: object B -> tray 1 (same destination, different target)
+      2: object A -> tray 2 (same target, different destination)
+      3: class command ("any red object...") if >= 2 members exist, else object C -> tray 3
+    Balanced 50/50 between EN and VI when K is even.
+    """
+    objs = list(scene.objects)
+    dests = list(scene.containers)
+    if len(objs) < 2 or len(dests) < 2:
+        return []
+    langs = [languages[i % len(languages)] for i in range(k)]
+    rng.shuffle(langs)
+
+    def _make_obj_cmd(obj_obj: st.SceneObject, dest_c: st.SceneContainer, lang: str) -> st.Command | None:
+        refs = st.object_references(scene, obj_obj.name)
+        if not refs:
+            return None
+        ref = rng.choice(refs)
+        c_ref = rng.choice(st.container_references(scene, dest_c.name))
+        obj_phrase = st.describe_object(ref, lang, definite=True)
+        dest_phrase = st.describe_container(c_ref, dest_c, lang)
+        generated = (bank or {}).get(lang, {}).get("object", [])
+        if generated and rng.random() < 0.7:
+            if lang == "en":
+                dest_phrase = f"the {dest_phrase}"
+            text = rng.choice(generated).format(obj=obj_phrase, dest=dest_phrase)
+        else:
+            if lang == "en":
+                obj_phrase = obj_phrase[len("the ") :]
+            templates = st.VI_OBJECT_TEMPLATES if lang == "vi" else st.EN_OBJECT_TEMPLATES
+            text = rng.choice(templates).format(obj=obj_phrase, dest=dest_phrase)
+        return st.Command(text, lang, "object", (obj_obj.name,), dest_c.name, ref, c_ref)
+
+    def _make_class_cmd(dest_c: st.SceneContainer, lang: str) -> tuple[st.Command, str] | None:
+        multi_opts = []
+        for c in scene.class_criteria:
+            for o in objs:
+                val = o.attribute(c)
+                if not val:
+                    continue
+                members = st.class_members(scene, c, val)
+                if len(members) >= 2:
+                    multi_opts.append((c, val, members))
+        if not multi_opts:
+            return None
+        crit, val, members = rng.choice(multi_opts)
+        ref = ((crit, val),)
+        c_ref = rng.choice(st.container_references(scene, dest_c.name))
+        obj_phrase = st.describe_object(ref, lang, definite=False)
+        dest_phrase = st.describe_container(c_ref, dest_c, lang)
+        generated = (bank or {}).get(lang, {}).get("class", [])
+        if generated and rng.random() < 0.7:
+            if lang == "en":
+                dest_phrase = f"the {dest_phrase}"
+            text = rng.choice(generated).format(obj=obj_phrase, dest=dest_phrase)
+        else:
+            templates = st.VI_CLASS_TEMPLATES if lang == "vi" else st.EN_CLASS_TEMPLATES
+            text = rng.choice(templates).format(obj=obj_phrase, dest=dest_phrase)
+        cmd = st.Command(text, lang, "class", members, dest_c.name, ref, c_ref)
+        return cmd, rng.choice(members)
+
+    obj_a, obj_b = rng.sample(objs, 2)
+    dest_1, dest_2 = rng.sample(dests, 2)
+    plan: list[tuple[st.Command, str]] = []
+
+    c0 = _make_obj_cmd(obj_a, dest_1, langs[0])
+    if c0:
+        plan.append((c0, obj_a.name))
+    if k >= 2:
+        c1 = _make_obj_cmd(obj_b, dest_1, langs[1])
+        if c1:
+            plan.append((c1, obj_b.name))
+    if k >= 3:
+        c2 = _make_obj_cmd(obj_a, dest_2, langs[2])
+        if c2:
+            plan.append((c2, obj_a.name))
+    if k >= 4:
+        dest_3 = next((d for d in dests if d.name not in (dest_1.name, dest_2.name)), dest_2)
+        c3_pair = _make_class_cmd(dest_3, langs[3])
+        if c3_pair is not None:
+            plan.append(c3_pair)
+        else:
+            obj_c = next((o for o in objs if o.name not in (obj_a.name, obj_b.name)), obj_b)
+            c3 = _make_obj_cmd(obj_c, dest_3, langs[3])
+            if c3:
+                plan.append((c3, obj_c.name))
+    return plan
+
+
+def record_paired_sorting(twin, args, languages, size, fps, save, index) -> tuple[int, int]:
+    """Counterfactual recording: reset to the exact same initial layout for K commands per scene."""
+    bank = st.load_template_bank(args.templates)
+    kept = attempted = 0
+    layout = -1
+    k = args.paired_k
+    deadline = time.monotonic() + args.max_hours * 3600.0 if args.max_hours > 0 else None
+    while kept < args.episodes and attempted < args.episodes * 3:
+        if deadline is not None and time.monotonic() >= deadline:
+            print(f"DEADLINE_REACHED kept={kept} attempted={attempted}", flush=True)
+            break
+        layout += 1
+        scene_id = f"s{args.seed}_l{layout:04d}"
+        layout_rng = random.Random(f"{args.seed}/layout/{layout}")
+        family_rng = random.Random(f"{args.seed}/family/{layout}")
+        draw = family_rng.random()
+        if draw < args.household_share:
+            family = "household"
+        elif draw < args.household_share + args.kit_share:
+            family = "kit"
+        else:
+            family = "blocks"
+        scene = st.sample_scene(layout_rng, family=family)
+        cmd_rng = random.Random(f"{args.seed}/paired_cmds/{layout}")
+        paired_plan = build_paired_commands(scene, cmd_rng, k, bank, tuple(languages))
+        if len(paired_plan) < min(2, k):
+            continue
+        twin.custom_level = st.to_level(scene)
+        print(
+            f"Building paired scene {scene_id} ({len(scene.objects)} objects, K={len(paired_plan)})...",
+            flush=True,
+        )
+        twin.setup()
+        recorder = FrameRecorder(lambda: twin.record_frame(size), twin.step_dt(), fps)
+        recorder.attach(twin.task)
+        for cmd_idx, (command, obj) in enumerate(paired_plan):
+            if kept >= args.episodes:
+                break
+            if deadline is not None and time.monotonic() >= deadline:
+                break
+            # Exact same initial layout state for every command in this scene!
+            spawns = twin.reset_layout(random.Random(f"{args.seed}/layout_pose/{layout}"))
+            key = f"{layout}-p{cmd_idx}"
+            seed_everything(f"{args.seed}/episode/{key}")
+            attempted += 1
+            recorder.start()
+            outcome = twin.pick_and_place(obj, command.destination, echo=lambda _m: None)
+            recorder.stop()
+            states, actions, times = recorder.arrays()
+            print(
+                f"[{attempted}] {scene_id} cmd={cmd_idx} ({command.language}/{command.kind}): {command.text} -> {'ok' if outcome.ok else 'FAILED'} ({len(states)} frames)",
+                flush=True,
+            )
+            meta = {
+                "task": command.text,
+                "language": command.language,
+                "command_kind": command.kind,
+                "family": scene.family,
+                "object_reference": dict(command.object_reference),
+                "container_reference": list(command.container_reference),
+                "targets": list(command.targets),
+                "object": obj,
+                "destination": command.destination,
+                "scene_id": scene_id,
+                "cmd_idx": cmd_idx,
+                "paired_k": len(paired_plan),
+                "scene": {
+                    "objects": [
+                        {
+                            "name": o.name,
+                            "shape": o.shape,
+                            "colour": o.colour,
+                            "size": o.size,
+                            "item": o.item,
+                            "category": o.category,
+                        }
+                        for o in scene.objects
+                    ],
+                    "containers": [
+                        {
+                            "name": c.name,
+                            "colour": c.colour,
+                            "outline": c.outline,
+                            "depth": c.depth,
+                            "position": c.position,
+                        }
+                        for c in scene.containers
+                    ],
+                },
+                "success": outcome.ok,
+                "summary": outcome.summary,
+                "fps": fps,
+                "seed": args.seed,
+                "episode_key": key,
+                "spawns": {k_s: list(v_s) for k_s, v_s in spawns.items()},
+                "image_size": list(size),
+                "source": "robotwin_twin_paired_expert",
+            }
+            if outcome.ok or args.keep_failures:
+                write_episode(args.out, index, states, actions, times, recorder.images, meta, save)
+                index += 1
+                kept += outcome.ok
+    return kept, attempted
+
+
 def record_sorting(twin, args, rng, languages, size, fps, save, index) -> tuple[int, int]:
     """Procedural sorting scenes: rebuild per layout, several commands per layout."""
     bank = st.load_template_bank(args.templates)
@@ -439,7 +641,26 @@ def main(argv: list[str] | None = None) -> int:
         default="en,vi",
         help="command languages, sampled uniformly per episode (en, vi)",
     )
+    parser.add_argument(
+        "--paired",
+        action="store_true",
+        help="record K counterfactual commands from the exact same initial layout per scene",
+    )
+    parser.add_argument(
+        "--paired-k",
+        type=int,
+        default=4,
+        help="number of commands per scene in --paired mode (default: 4)",
+    )
+    parser.add_argument(
+        "--max-hours",
+        type=float,
+        default=0.0,
+        help="optional wall-clock deadline in hours (0 = unlimited)",
+    )
     args = parser.parse_args(argv)
+    if args.paired and args.out.is_dir() and any(args.out.glob("episode_*")):
+        parser.error("paired recording requires a new output directory; use a new seed too")
     languages = [v.strip() for v in args.languages.split(",") if v.strip()]
     if not languages or any(v not in LANGUAGES for v in languages):
         parser.error(f"languages must be a subset of {','.join(LANGUAGES)}")
@@ -467,7 +688,10 @@ def main(argv: list[str] | None = None) -> int:
     recorder: FrameRecorder | None = None
     current_level = None
     if args.task == "sorting":
-        kept, attempted = record_sorting(twin, args, rng, languages, size, fps, save, index)
+        if args.paired:
+            kept, attempted = record_paired_sorting(twin, args, languages, size, fps, save, index)
+        else:
+            kept, attempted = record_sorting(twin, args, rng, languages, size, fps, save, index)
         elapsed = time.perf_counter() - started
         print(
             f"RECORD_DONE kept={kept} attempted={attempted} out={args.out} elapsed_s={elapsed:.0f}"

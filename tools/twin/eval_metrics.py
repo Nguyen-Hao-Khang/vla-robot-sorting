@@ -136,7 +136,8 @@ def summarise(records: Iterable[dict], by: Sequence[str] = ()) -> list[dict]:
             sum(e.get("safety_interventions", 0) for e in episodes) / n, 3
         )
         phases = [e.get("failure_phase") or "unknown" for e in episodes if not e.get("success")]
-        row["failure_phases"] = {p: phases.count(p) for p in (*PHASES, "unknown") if p in phases}
+        order = [*PHASES, *sorted(set(phases) - set(PHASES))]
+        row["failure_phases"] = {p: phases.count(p) for p in order if p in phases}
         rows.append(row)
     return rows
 

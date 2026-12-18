@@ -2057,13 +2057,25 @@ class Twin:
         obj, dest = self.level.object(obj_name), self.level.container(dest_name)
         text = policy_instruction(obj_name, dest_name, dest.kind)
         echo(f"    policy instruction: '{text}'")
+        from vla_robot_sorting.safety import ActionSafetyFilter, SafetyConfig, Status
+
+        safety = ActionSafetyFilter(
+            SafetyConfig.load(PROJECT / "configs" / "safety.json", "simulation")
+        )
         size = record_size()
         client.reset()
         done_at = None
         for i in range(max_actions):
             state, images = self.record_frame(size)
             action = client.act(state, images, text)
-            self.drive_left_arm(action)
+            # Same filter as the evaluator: every learned target is checked before the arm moves.
+            decision = safety.filter(action, [float(v) for v in state], (i + 1) / 15.0)
+            if decision.status is Status.STOPPED:
+                echo(f"    policy t={i + 1}: safety stop ({'; '.join(decision.reasons)})")
+                break
+            if decision.action is None:
+                continue  # rejected target: keep the last commanded pose
+            self.drive_left_arm(decision.action)
             if (i + 1) % 15 == 0:
                 xyz = self.object_xyz(obj_name)
                 if policy_done(dest, obj, xyz, self.table_top):

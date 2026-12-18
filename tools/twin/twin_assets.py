@@ -63,10 +63,35 @@ def _fit_text(img: np.ndarray, text: str, center, max_w: float, max_h: float, co
     _text(img, text, center, th * scale, color, max(1, round(scale * 2)))
 
 
+def _carton_v0_faces(fresh: bool, w: int, d: int, h: int) -> dict[str, np.ndarray]:
+    import cv2
+
+    body = (247, 246, 239) if fresh else (247, 222, 140)
+    top_colour = (163, 205, 235) if fresh else (33, 152, 222)
+    label = (19, 46, 101) if fresh else (69, 133, 40)
+    title = "FRESH MILK" if fresh else "SOY MILK"
+    front = _canvas(w, h, body)
+    side = _canvas(d, h, body)
+    for face, width in ((front, w), (side, d)):
+        cv2.rectangle(face, (0, 0), (width, round(h * 0.25)), top_colour, -1)
+    if not fresh:
+        cv2.rectangle(front, (round(w * 0.08), round(h * 0.33)),
+                      (round(w * 0.92), round(h * 0.57)), label, -1)
+    _fit_text(front, title, (w / 2, h * 0.45), w * 0.74, h * 0.12,
+              label if fresh else (255, 255, 255))
+    for offset in (0.63, 0.69, 0.75):
+        y = round(h * offset)
+        cv2.line(side, (round(d * 0.12), y), (round(d * 0.82), y), label, max(1, h // 160))
+    return {"front": front, "back": front.copy(), "left": side, "right": side.copy(),
+            "top": _canvas(w, d, top_colour), "bottom": _canvas(w, d, body)}
+
+
 def carton_faces(design: str, w: int, d: int, h: int) -> dict[str, np.ndarray]:
     """Face textures (front/back are w x h, left/right d x h, top/bottom w x d)."""
     import cv2
 
+    if design in ("fresh_milk_v0", "soy_milk_v0"):
+        return _carton_v0_faces(design == "fresh_milk_v0", w, d, h)
     if design in ("fresh_milk", "soy_milk"):
         fresh = design == "fresh_milk"
         bg = (245, 247, 250) if fresh else (236, 222, 180)
@@ -195,6 +220,8 @@ def bottle_texture(
         "water": ((190, 225, 245), (40, 110, 220), (255, 255, 255), (30, 90, 200), "PURE WATER"),
         "juice": ((245, 150, 30), (210, 40, 40), (255, 230, 120), (200, 60, 10), "ORANGE JUICE"),
         "soda": ((90, 40, 20), (200, 30, 30), (200, 30, 30), (255, 255, 255), "SOFT DRINK"),
+        "water_v0": ((195, 225, 244), (59, 121, 185), (248, 249, 248), (24, 65, 108), "WATER"),
+        "soda_v0": ((76, 34, 21), (244, 244, 240), (28, 48, 151), (255, 255, 255), "SOFT DRINK"),
     }
     body, cap, label, text_color, title = palette[design]
     img = _canvas(w, h, body)

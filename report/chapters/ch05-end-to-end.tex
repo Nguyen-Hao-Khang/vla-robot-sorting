@@ -1,0 +1,176 @@
+\section{Tinh chỉnh mô hình VLA đầu cuối}
+\label{sec:e2e}
+
+Cách đáp ứng trực tiếp nhất yêu cầu ``triển khai và tinh chỉnh mô hình VLA'' của đề tài là một mô hình đầu cuối: mô hình nhận ảnh từ hai camera, trạng thái khớp và câu lệnh, rồi sinh thẳng đoạn lệnh khớp cho Panthera-HT. Vì vậy nhóm thử hướng đầu cuối trước, trong giới hạn tài nguyên tính toán của đồ án, với dữ liệu là các quỹ đạo minh họa do bộ chuyên gia lập trình sẵn ghi trong bản sao số (Mục~\ref{sec:data}). Nhóm tiến hành bốn vòng huấn luyện rồi một lần tinh chỉnh cuối; mỗi vòng kiểm tra một giả thuyết rút ra từ kết quả vòng trước.
+
+Tỷ lệ thành công vòng kín của hướng này thấp. Các lần thử không đạt vẫn được trình bày đầy đủ cùng cách chẩn đoán, vì chúng tách được phần mô hình đã học (chuyển động gắp) khỏi phần chưa học được (dùng câu lệnh để chọn vật). Sự tách biệt này là căn cứ để thiết kế lần tinh chỉnh cuối và hệ phân rã ở Chương~\ref{sec:modular}.
+
+\subsection{Bài toán học bắt chước có điều kiện ngôn ngữ}
+Gọi $o_t=(I^{\mathrm{ws}}_t, I^{\mathrm{wr}}_t, q_t)$ là quan sát tại bước $t$, gồm ảnh camera tổng quan, ảnh camera cổ tay và véc-tơ trạng thái bảy chiều (sáu khớp và kẹp), và gọi $\ell$ là câu lệnh. Chính sách điều khiển (policy) $\pi_\theta$ sinh một đoạn hành động
+\[
+A_t = (a_t, a_{t+1}, \dots, a_{t+H-1}) \sim \pi_\theta(\cdot \mid o_t, \ell), \qquad a_k\in\mathbb{R}^7,
+\]
+với $H=50$ trong cấu hình gốc của SmolVLA. Mỗi $a_k$ gồm sáu mục tiêu khớp tuyệt đối và một lệnh kẹp; giá trị kẹp từ $0{,}5$ trở lên được hiểu là mở. Ở tần số 15~Hz, một đoạn 50 bước ứng với khoảng 3,3~s chuyển động. Mô hình không thực thi hết đoạn này: khi suy luận, bộ phục vụ chỉ chạy $k$ bước đầu rồi quan sát lại và sinh đoạn mới, trong đó $k$ là tham số \texttt{n\_action\_steps}; các thực nghiệm trong chương dùng $k=25$ hoặc $k=10$. Giá trị $k$ nhỏ giúp mô hình phản ứng sớm hơn với trạng thái thực tế, đổi lại phải suy luận nhiều lần hơn.
+
+Dữ liệu huấn luyện là các quỹ đạo $\mathcal{D}=\{(o_{t},\ell, a_{t})\}$ do bộ chuyên gia lập trình sẵn ghi lại trong mô phỏng (Mục~\ref{sec:data}). Học bắt chước tối thiểu hóa sai khác giữa phân phối hành động của mô hình và của chuyên gia trên các trạng thái mà chuyên gia đã đi qua. Thiết lập này kéo theo hai hệ quả, và cả hai chi phối cách diễn giải kết quả ở các mục sau. Thứ nhất, nếu trong dữ liệu có thể đoán vị trí hoặc màu của vật đích từ ảnh mà không cần câu lệnh, mô hình vẫn đạt sai số huấn luyện thấp dù bỏ qua $\ell$; De Haan và cộng sự gọi hiện tượng mô hình bám vào tương quan giả trong quan sát là nhầm lẫn nhân quả~\cite{dehaan2019causal}. Thứ hai, khi chạy vòng kín, sai số nhỏ ở từng bước tích lũy dần và đưa mô hình tới những trạng thái không có trong các quỹ đạo minh họa, nên sai số ngoại tuyến thấp không bảo đảm tỷ lệ thành công. Vì hai lý do này, nhóm đánh giá mọi vòng huấn luyện dưới đây bằng chạy vòng kín và tách kết quả thành ``gắp được'' và ``chọn đúng vật'' để phát hiện trường hợp thứ nhất.
+
+\subsection{Lựa chọn mô hình nền}
+Ba điều kiện ràng buộc lựa chọn mô hình nền: mô hình phải suy luận được trên GPU 6~GB không hỗ trợ bf16 (GTX 1660 Ti của nhóm), phải huấn luyện được trong một phiên Kaggle T4 16~GB, và phải có trong thư viện LeRobot~\cite{cadene2024lerobot} để dùng chung định dạng dữ liệu với bộ ghi của Mục~\ref{sec:data}. OpenVLA (7 tỷ tham số) và $\pi_0$ (khoảng 3,3 tỷ tham số) vượt quá giới hạn bộ nhớ ở cả hai điều kiện đầu~\cite{kim2024openvla,black2024pi0}, nên bị loại ngay từ đầu, không cần đo. Hai ứng viên còn lại là SmolVLA và Evo-1. Nhóm giữ thêm ACT làm mô hình đối chứng không dùng ngôn ngữ. ACT không đọc câu lệnh, nên mọi lượt chọn đúng vật của nó chỉ có thể đến từ thông tin trong ảnh hoặc từ may rủi; tỷ lệ chọn đúng của ACT vì vậy là mức cơ sở để so với các mô hình VLA.
+
+\begin{table}[!htbp]
+\centering
+\caption[Phép đo sàng lọc mô hình nền]{Phép đo sàng lọc mô hình nền (12--15/11/2026); thời gian sinh một đoạn 50 hành động đo trên GTX 1660 Ti.}
+\label{tab:e2e-screening}
+\begin{tabularx}{\linewidth}{@{}Xrrr@{}}
+\toprule
+\textbf{Phép đo} & \textbf{SmolVLA} & \textbf{Evo-1} & \textbf{ACT} \\
+\midrule
+Số tham số (tổng / được huấn luyện) & 0,45 / 0,10 tỷ & 0,78 / 0,12 tỷ & -- \\
+100 bước huấn luyện trên GTX 1660 Ti & đạt, 2,3 GB & hết bộ nhớ & -- \\
+Bộ nhớ đỉnh khi huấn luyện trên T4, batch 8 & 3,9 GB & 5,6 GB & -- \\
+Thời gian sinh một đoạn & 0,68--0,78 s & 4,8--5,4 s & 0,10 s \\
+Bộ nhớ GPU khi suy luận & 1,0 GB & 2,0--3,4 GB & 0,2 GB \\
+Số token trên một từ tiếng Việt (80 câu) & 3,23 & 1,34 & -- \\
+Số token trên một từ tiếng Anh & 1,15 & 1,14 & -- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Trong các phép đo ở Bảng~\ref{tab:e2e-screening}, thời gian suy luận là yếu tố quyết định. Evo-1 cần 4,8--5,4~s để sinh một đoạn chỉ chứa 3,3~s chuyển động trên GPU triển khai, nên tay máy sẽ phải đứng chờ giữa các đoạn; ngoài ra Evo-1 không chạy được 100 bước huấn luyện trên GTX 1660 Ti. SmolVLA sinh một đoạn trong dưới 0,8~s và dùng 1,0~GB bộ nhớ khi suy luận, nên đáp ứng cả hai điều kiện triển khai. Điểm bất lợi của SmolVLA nằm ở bộ tách từ: một từ tiếng Việt bị chia thành khoảng ba token, trong khi Evo-1 chỉ cần khoảng một token và tiếng Anh ở cả hai mô hình cũng chỉ khoảng một token. Nhóm chọn SmolVLA làm mô hình chính~\cite{shukor2025smolvla} vì bất lợi này có thể đo được trực tiếp bằng các lượt ghép tiếng Anh và tiếng Việt ở các mục sau, còn độ trễ của Evo-1 là giới hạn cứng của phần cứng triển khai.
+
+SmolVLA gồm hai phần. Phần thứ nhất là bộ mã hóa thị giác--ngôn ngữ lấy từ SmolVLM2-500M~\cite{marafioti2025smolvlm}, chỉ giữ 16 lớp đầu của mô hình ngôn ngữ. Phần thứ hai là một \emph{action expert} dạng transformer nhỏ, đọc trạng thái ẩn của bộ mã hóa qua cơ chế chú ý chéo. Action expert được huấn luyện bằng flow matching~\cite{lipman2023flow}: với $\tau\sim\mathcal{U}[0;1]$ và nhiễu $\epsilon\sim\mathcal{N}(0,I)$, đoạn nhiễu hóa $A^\tau=\tau A + (1-\tau)\epsilon$ được đưa vào mạng $v_\theta$ để dự đoán trường vận tốc, với hàm mất mát
+\[
+\mathcal{L}(\theta)=\mathbb{E}_{\tau,\epsilon,(o,\ell,A)}\,\big\| v_\theta(A^\tau,\tau \mid o,\ell) - (A-\epsilon)\big\|_2^2 .
+\]
+Khi suy luận, đoạn hành động được tích phân từ nhiễu trong 10 bước Euler. Cách sinh hành động liên tục này giống $\pi_0$~\cite{black2024pi0} và khác cách lượng tử hóa hành động thành token của RT-2 và OpenVLA~\cite{brohan2023rt2,kim2024openvla}. Cấu trúc hai phần cũng đặt ra một lựa chọn mà các vòng sau phải quyết định: chỉ cập nhật action expert và giữ cố định bộ mã hóa, hay mở băng cả hai. Hình~\ref{fig:smolvla-architecture} tóm tắt luồng dữ liệu qua hai phần này trong cấu hình của đồ án, cùng vòng thực thi $k$ bước đầu của mỗi đoạn 50 bước trước khi mô hình nhận quan sát mới.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{diagrams/smolvla-architecture.pdf}
+\caption[SmolVLA trong cấu hình của đồ án]{SmolVLA trong cấu hình của đồ án: khối nền xám có tham số được cập nhật khi tinh chỉnh, ghi chú nghiêng nêu phần được mở băng ở c4b và ở lần tinh chỉnh cuối.}
+\label{fig:smolvla-architecture}
+\end{figure}
+
+\subsection{Các vòng huấn luyện và kết quả vòng kín}
+\label{sec:e2e-rounds}
+Bảng~\ref{tab:e2e-rounds} tóm tắt các vòng huấn luyện có kết quả vòng kín. Mỗi lượt vòng kín dùng một cảnh sinh từ seed cảnh, bộ chấm của Mục~\ref{sec:protocol} và hồ sơ an toàn \texttt{simulation} (Mục~\ref{sec:hardware}). Ngoài số lượt hoàn thành, bảng có hai cột dùng để chẩn đoán. Cột ``Gắp được'' đếm lượt có ít nhất một vật được nâng khỏi bàn, bất kể vật nào; cột này đo khả năng điều khiển. Cột ``Đúng vật'' đếm lượt mà vật đầu tiên được nâng thuộc tập đích của câu lệnh; cột này đo khả năng dùng câu lệnh. Tỷ số giữa hai cột cho biết, khi đã gắp được, mô hình chọn đúng vật thường xuyên đến mức nào, và tỷ số đó có thể so trực tiếp với mức chọn ngẫu nhiên trong cảnh nhiều vật.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption[Kết quả vòng kín của các mô hình đầu cuối]{Kết quả vòng kín của các mô hình đầu cuối. Cột ``Xong'' là số lượt hoàn thành, kèm khoảng Wilson 95\%; ``Dừng'' là số lượt dừng do lớp an toàn.}
+\label{tab:e2e-rounds}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xrrrrr@{}}
+\toprule
+\textbf{Mô hình, tập cảnh} & \textbf{Xong} & \textbf{Wilson 95\%} & \textbf{Đúng vật} & \textbf{Gắp được} & \textbf{Dừng} \\
+\midrule
+Chuyên gia lập trình, seed 9 & 220/220 & 98,3--100\% & -- & -- & -- \\
+ACT seed-1, seed 9 & 1/60 & 0,3--8,9\% & 4/60 & 11/60 & 46/60 \\
+SmolVLA seed-1, seed 9 & 2/60 & 0,9--11,4\% & 4/60 & 13/60 & 4/60 \\
+ACT v1.1 (temporal ensemble), seed 9 & 0/30 & 0--11,4\% & 7/30 & 10/30 & 2/30 \\
+SmolVLA c4b, tập TEST seed 10 & 4/60 & 2,6--15,9\% & 9/60 & 35/60 & 13/60 \\
+SmolVLA delta-EEF, bộ khối gỗ & 0/38 & 0--9,2\% & 0/38 & 6/38 & -- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Dòng đầu của bảng là điều kiện cần cho mọi so sánh phía sau: bộ chuyên gia hoàn thành 220/220 lượt (Wilson 95\%: 98,3--100\%) trên cùng tập cảnh. Như vậy các quỹ đạo minh họa không chứa lỗi hệ thống, và thất bại của các mô hình không thể quy cho tác vụ bất khả thi.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{plots/e2e-closed-loop.pdf}
+\caption[Ba mức thành công của các mô hình đầu cuối trong vòng kín]{Ba mức thành công của các mô hình đầu cuối trong vòng kín (gắp được một vật, nâng đúng vật đích, hoàn thành lệnh). Thanh lỗi là khoảng Wilson 95\%; nhãn bên phải là số lượt trên mẫu số.}
+\label{fig:e2e-closed-loop}
+\end{figure}
+
+Hình~\ref{fig:e2e-closed-loop} cho thấy khoảng cách giữa ba mức rõ nhất ở c4b: thanh ``gắp được'' tách hẳn khỏi hai thanh còn lại, trong khi hai thanh ``đúng vật'' và ``hoàn thành'' vẫn nằm trong vùng của các vòng trước. Ba dòng đầu của hình đo trên seed 9, còn c4b và bốn dòng cuối của lần tinh chỉnh cuối (Mục~\ref{sec:e2e-final}) đo trên cùng tập TEST seed 10, nên chỉ so sánh giữa năm dòng sau mới ghép cặp được; so sánh với ba dòng đầu chỉ mang tính mô tả. Ở mức mô tả đó, tỷ lệ gắp được của c4b cao hơn SmolVLA seed-1 $36{,}7$ điểm phần trăm, còn tỷ lệ gắp đúng vật chỉ cao hơn $8{,}3$ điểm phần trăm. Chiều chênh lệch này nhất quán với chẩn đoán ở Mục~\ref{sec:e2e-diagnosis}: thêm dữ liệu cải thiện kỹ năng gắp nhiều hơn hẳn khả năng chọn vật theo câu lệnh.
+
+Vòng thứ nhất (15/11/2026) xuất phát từ giả thuyết rằng một mô hình VLA nhỏ đã tiền huấn luyện, khi tinh chỉnh trên vài trăm quỹ đạo minh họa, sẽ học được cả chuyển động gắp lẫn việc chọn vật theo câu lệnh. Nhóm huấn luyện SmolVLA, Evo-1 và ACT trên tập thử 80 episode và tập seed-1 gồm 450 episode (136.739 khung hình; 209 câu tiếng Anh, 241 câu tiếng Việt). Mỗi lượt huấn luyện VLA trên seed-1 phải gói trong một phiên Kaggle 12 giờ, nên chỉ đi được 0,47--0,59 epoch.
+
+Trước khi chạy vòng kín, nhóm kiểm ngoại tuyến từng checkpoint: cấp cho mô hình 12 episode đã ghi và đo sai số khớp tuyệt đối trung bình của đoạn hành động. SmolVLA seed-1 có sai số 0,065~rad trên episode đã học và 0,071~rad trên episode chưa thấy, thấp hơn rõ mức cơ sở ``giữ nguyên tư thế'' (0,19--0,21~rad). Evo-1 có sai số 0,27--0,42~rad, cao hơn cả mức cơ sở, nên bị loại khỏi các vòng sau.
+
+SmolVLA qua được phép kiểm ngoại tuyến nhưng không qua được vòng kín: trên 60 lượt, mô hình hoàn thành 2 lượt và gắp được ở 13 lượt, trong đó chỉ 4 lượt nâng đúng vật đích. Tỷ lệ 4/13 xấp xỉ mức đoán ngẫu nhiên khi cảnh có hai đến bốn vật. ACT, vốn không nhận câu lệnh, nâng cùng một vật trong mỗi cặp lượt tiếng Anh và tiếng Việt, và 46/60 lượt của ACT kết thúc do lớp an toàn dừng tay máy. Sai số ngoại tuyến thấp vì vậy không chuyển thành thành công vòng kín, đúng như hệ quả thứ hai đã nêu ở mục trước. Do dữ liệu ít và mô hình chưa đi hết một epoch, nhóm chưa phân biệt được hai khả năng ``mô hình thiếu dữ liệu'' và ``mô hình không dùng câu lệnh''; bước tiếp theo vì thế là tăng lượng và độ đa dạng của dữ liệu.
+
+Vòng thứ hai, với dữ liệu v1.1 và checkpoint c4b, kiểm tra giả thuyết rằng thêm dữ liệu với nhiều bố cục và nhiều loại lệnh sẽ nâng cả tỷ lệ gắp được lẫn tỷ lệ chọn đúng. Tập \texttt{blocks\_v1\_1} gồm 1.769 episode trên các cảnh khối màu, có cả lệnh chỉ một vật và lệnh chỉ nhóm, gấp khoảng bốn lần seed-1. Checkpoint c4b là checkpoint đại diện của chuỗi huấn luyện trên tập này. Theo cấu hình mặc định của SmolVLA trên LeRobot, c4b giữ cố định bộ mã hóa thị giác--ngôn ngữ và chỉ cập nhật action expert. Để tránh chọn cấu hình theo chính tập đánh giá, nhóm đánh giá c4b trên tập TEST seed 10, tập chưa dùng để chọn cấu hình. Trên tập này, c4b hoàn thành 4/60 lượt (6,7\%, Wilson 95\%: 2,6--15,9\%), chia đều 2/30 tiếng Anh và 2/30 tiếng Việt.
+
+Hai cột chẩn đoán cho kết quả trái chiều. Mô hình gắp được một vật ở 35/60 lượt, nhiều hơn hẳn 13/60 của SmolVLA seed-1. Ngược lại, vật đầu tiên được nâng chỉ đúng vật đích ở 9/60 lượt. Tính riêng trong 35 lượt gắp được, tỷ lệ chọn đúng là $9/35=25{,}7\%$ (Wilson 95\%: 14,2--42,1\%), không cao hơn mức chọn ngẫu nhiên trong cảnh ba đến bốn vật. Đối chứng ACT huấn luyện trên dữ liệu v1.1 với temporal ensemble không hoàn thành lượt nào trên 30 lượt, nhưng chọn đúng vật ở 7/30 lượt và chỉ dừng an toàn ở 2/30 lượt.
+Bản ghi từng lượt cho thấy phần lớn lượt của ACT v1.1 không bị lớp an toàn chặn (chỉ 2/30) mà hết hành động: 28/30 lượt kết thúc khi dùng hết ngân sách hành động của lượt, và 21/30 lượt thất bại ngay ở pha gắp; mô hình gắp được vật ở 10 lượt nhưng không lượt nào đi hết các pha còn lại.
+Kết quả vòng 2 như vậy đã tách được hai năng lực: thêm dữ liệu cải thiện chuyển động gắp, nhưng không làm mô hình dùng câu lệnh để chọn vật. Trước khi quy lỗi cho cách mô hình xử lý câu lệnh, nhóm cần loại trừ một nguyên nhân đơn giản hơn: biểu diễn hành động.
+
+Vòng thứ ba kiểm tra chính biểu diễn hành động, với giả thuyết rằng mục tiêu khớp tuyệt đối sai khác với chuyển động của chuyên gia đến mức gây khó cho việc học; nếu đúng, đổi sang biểu diễn đoạn dịch chuyển đầu kẹp (delta-EEF) sẽ giảm sai khác đó và giúp mô hình bám quỹ đạo tốt hơn. Nhóm xây một cầu nối chuyển delta-EEF sang mục tiêu khớp qua động học nghịch. Trước khi huấn luyện, nhóm phát lại các quỹ đạo minh họa qua đường hành động mới để kiểm tra rằng tác vụ vẫn hoàn thành được: trên cùng tám quỹ đạo, phát lại quỹ đạo khớp đạt 8/8, cầu nối delta-EEF đạt 7/8 và cầu nối thực thi đoạn tám bước đạt 8/8. Sau đó nhóm huấn luyện mô hình delta-EEF trên tập trộn 498 episode và chạy 38 lượt trên bộ khối gỗ, chia cho sáu biến thể cầu nối và mô hình hình học vật. Không lượt nào chọn đúng vật (0/38, Wilson 95\%: 0--9,2\%); sáu lượt nâng được một vật, và cả sáu đều nâng sai vật. Đường thực thi đã qua phép kiểm phát lại mà mô hình vẫn không chọn đúng vật, nên giao diện hành động không phải nguyên nhân chính. Phép kiểm phát lại có một giới hạn: nó chỉ chứng minh đường thực thi đúng khi đầu vào là quỹ đạo đúng, không chứng minh mô hình sinh được quỹ đạo đúng. Bộ mã hóa của checkpoint này đã được tinh chỉnh trên ảnh Panthera-HT mô phỏng; về sau nhóm dùng lại nó làm bộ trích đặc trưng trong hệ phân rã (Mục~\ref{sec:modular-pose}).
+
+Sau khi loại trừ giao diện hành động, vòng thứ tư hướng vào nghi vấn còn lại: bộ mã hóa giữ cố định. Nhóm đã chạy xong một lượt huấn luyện mở băng toàn bộ SmolVLA trên 435 episode (25.000 bước, khoảng 6 epoch), nhưng chưa kịp đánh giá vòng kín trước khi chuyển nguồn lực sang hệ phân rã. Không có số đo vòng kín, lượt này không được tính là bằng chứng ủng hộ hay bác bỏ giả thuyết nào; việc kiểm tra bộ mã hóa mở băng được dời sang lần tinh chỉnh cuối với dữ liệu lớn hơn. Đường mất mát của lượt này (Hình~\ref{fig:training-loss}) chỉ cho biết một điều hẹp hơn: mất mát flow matching giảm đều từ khoảng 1,4 xuống khoảng 0,02 sau 25.000 bước mà không có dấu hiệu phân kỳ, nên việc mở băng bộ mã hóa với tốc độ học $10^{-5}$ là ổn định về mặt tối ưu. Mất mát thấp trên dữ liệu huấn luyện không cho biết mô hình có chọn đúng vật hay không, vì một chính sách bỏ qua câu lệnh vẫn có thể bắt chước rất sát quỹ đạo trung bình của bộ chuyên gia.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{plots/training-loss.pdf}
+\caption[Hàm mất mát huấn luyện của các lượt mở băng SmolVLA]{Hàm mất mát huấn luyện (thang log) của các lượt mở băng toàn bộ SmolVLA, batch hiệu dụng 32, ghi mỗi 100 bước từ nhật ký huấn luyện: lượt 435 episode ở vòng 4, lần tinh chỉnh cuối trên 2.874 episode và phần huấn luyện tiếp từ bước 12.000 của lần đó (Mục~\ref{sec:e2e-final}). Trục ngang đếm số lần cập nhật tham số.}
+\label{fig:training-loss}
+\end{figure}
+
+\subsection{Chẩn đoán: mô hình học gắp nhưng chưa học dùng câu lệnh}
+\label{sec:e2e-diagnosis}
+Ba quan sát độc lập cùng chỉ về một nguyên nhân. Thứ nhất, tỷ lệ gắp được của c4b ($35/60$) cao hơn nhiều tỷ lệ chọn đúng vật ($9/60$), và tỷ lệ chọn đúng trong các lượt gắp được không vượt mức ngẫu nhiên; mô hình vì vậy điều khiển được tay máy nhưng không biết phải gắp vật nào. Thứ hai, kết quả tiếng Anh và tiếng Việt gần như nhau ở mọi vòng, trong khi bộ tách từ xử lý hai ngôn ngữ rất khác nhau (khoảng 1,15 so với 3,23 token trên một từ). Nếu mô hình thực sự dựa vào câu lệnh, chất lượng mã hóa câu lệnh phải để lại dấu vết trên kết quả; việc không thấy dấu vết đó gợi ý câu lệnh đóng vai trò nhỏ trong quyết định của mô hình. Thứ ba, ACT, không có đầu vào ngôn ngữ, đạt mức chọn đúng vật tương đương ($7/30$ trên tập seed 9). Vì mọi lượt chọn đúng của ACT đến từ ảnh hoặc từ may rủi, mức tương đương này cho thấy ở các tập cảnh hiện có, một mô hình chưa cần đọc câu lệnh vẫn đạt được tỷ lệ chọn đúng như c4b.
+
+Từ ba quan sát, nhóm đưa ra hai giải thích có thể kiểm chứng. Giải thích (i) nằm ở dữ liệu: trong các tập seed-1 và v1.1, mỗi bố cục thường chỉ đi kèm một câu lệnh, nên vật đích có tương quan với vị trí và màu sắc trong ảnh. Khi đó mô hình có thể giảm hàm mất mát bằng cách học ``gắp vật dễ gắp nhất'' thay vì ``gắp vật được nêu tên'', đúng dạng nhầm lẫn nhân quả đã nêu ở đầu chương. Giải thích (ii) nằm ở mô hình: bộ mã hóa thị giác--ngôn ngữ bị giữ cố định, nên đặc trưng ảnh không được điều chỉnh để phân biệt các khối gỗ có màu gần nhau dưới ánh sáng mô phỏng; action expert chỉ có thể dùng những gì bộ mã hóa đã cung cấp, nên dù đọc được câu lệnh, nó vẫn có thể không tìm được vật tương ứng trong ảnh.
+
+Mỗi giải thích dẫn tới một yêu cầu cụ thể. Giải thích (i) đòi hỏi dữ liệu ghép cặp: cùng một bố cục được ghi lại với nhiều câu lệnh chỉ các vật khác nhau, để vị trí và hình dạng không còn dự báo được vật đích và mô hình buộc phải đọc câu lệnh mới giảm được hàm mất mát. Giải thích (ii) đòi hỏi mở băng bộ mã hóa với tốc độ học nhỏ, để đặc trưng ảnh thích nghi với bộ vật của đồ án mà không phá vỡ phần đã tiền huấn luyện. Lần tinh chỉnh cuối ở Mục~\ref{sec:e2e-final} kiểm tra đồng thời hai yêu cầu này. Gộp hai yêu cầu vào một lượt giúp tiết kiệm một lượt huấn luyện trong ngân sách tính toán có hạn, nhưng làm hẹp cách diễn giải kết quả: nếu tỷ lệ chọn đúng tăng, phép đo chưa tách được phần đóng góp riêng của dữ liệu ghép cặp và của việc mở băng.
+
+\subsection{Lần tinh chỉnh cuối}
+\label{sec:e2e-final}
+Lần tinh chỉnh cuối kiểm tra cùng lúc hai yêu cầu vừa nêu, một ở phía dữ liệu và một ở phía mô hình. Về dữ liệu, tập huấn luyện ghép \texttt{blocks\_v1\_1} (1.769 episode) với bốn tập ghép cặp \texttt{paired\_s61\_0/1/2} (889 episode) và \texttt{paired\_s52} (216 episode), tổng cộng 2.874 episode và 848.175 khung hình. Trong các tập ghép cặp, mỗi bố cục được ghi lại với nhiều câu lệnh chỉ các vật đích khác nhau, nên đây là phần dữ liệu nhắm trực tiếp vào giải thích (i). Hai tập con \texttt{v11\_layouts} và \texttt{v11\_dagger} không được đưa thêm vào vì đã nằm trong \texttt{blocks\_v1\_1}; đưa trùng sẽ làm lệch tỷ trọng giữa các nguồn. Huấn luyện dùng các seed cảnh 1--3, 31--34, 41--42, 52 và 61, còn seed 9 và 10 được giữ riêng cho đánh giá. Khi ghép dữ liệu, nhóm phát hiện 32 câu lệnh sinh từ mẫu mắc lỗi ngữ pháp dạng ``put the a red cube'' và đã sửa lỗi này ở mẫu sinh lẫn trong siêu dữ liệu của tập ghép, để mô hình không học theo mẫu câu sai. Về mô hình, toàn bộ SmolVLA được mở băng với hai nhóm tốc độ học: $10^{-5}$ cho bộ mã hóa thị giác--ngôn ngữ và $10^{-4}$ cho action expert. Bộ mã hóa nhận tốc độ học nhỏ hơn mười lần vì phần này đã được tiền huấn luyện và chỉ cần điều chỉnh, còn action expert phải học ánh xạ sang một tay máy mới. Cấu hình đầy đủ nằm ở Phụ lục~\ref{app:configs}.
+
+Để giảm độ nhạy của mô hình với khác biệt màu và ánh sáng giữa mô phỏng và camera thật, ảnh huấn luyện được tăng cường theo hướng ngẫu nhiên hóa miền~\cite{tobin2017randomization}, chỉ bằng các phép biến đổi quang học và tối đa ba phép trên mỗi ảnh:
+\begin{itemize}
+  \item độ sáng: hệ số trong $[0{,}7;1{,}3]$;
+  \item độ tương phản: hệ số trong $[0{,}7;1{,}3]$;
+  \item độ bão hòa: hệ số trong $[0{,}6;1{,}4]$;
+  \item sắc độ: trong khoảng $\pm0{,}03$;
+  \item độ nét (khoảng giá trị ở Phụ lục~\ref{app:configs}).
+\end{itemize}
+Phép dịch và xoay ảnh không được dùng, vì chúng làm thay đổi quan hệ hình học giữa ảnh và mục tiêu khớp mà mô hình phải học.
+
+Ngân sách tính toán là ràng buộc quyết định cấu hình của lượt này. Huấn luyện chạy 12.000 bước với batch 32 trên GPU A100 80~GB, tương ứng khoảng 384 nghìn mẫu, tức khoảng 0,45 lượt qua 848.175 khung hình của tập ghép: mô hình chưa thấy hết dữ liệu dù chỉ một lần. Lượt chạy hoàn tất sau 135,8 phút và lưu checkpoint mỗi 2.000 bước. Trên Hình~\ref{fig:training-loss}, mất mát giảm từ 1,50 ở bước 100 xuống khoảng 0,21 ở bước 1.000, rồi đi ngang ở $0{,}079\pm0{,}003$ trong một phần tư cuối của lượt chạy. Mức này cao hơn khoảng bốn lần mức 0,018 của lượt 435 episode ở vòng 4; chênh lệch đó phù hợp với việc tập dữ liệu lớn gấp khoảng sáu lần và mô hình chưa đi hết một lượt dữ liệu, nên không thể ghi nhớ từng quỹ đạo như ở lượt nhỏ. Cũng như ở vòng 4, đường mất mát chỉ xác nhận quá trình tối ưu ổn định; việc mô hình có dùng câu lệnh để chọn vật hay không phải được trả lời bằng đánh giá vòng kín.
+
+Kết quả của lượt 12.000 bước còn để ngỏ một cách giải thích đơn giản: mô hình chưa được huấn luyện đủ. Để kiểm tra điều này, nhóm huấn luyện tiếp từ trọng số ở bước 12.000 thêm 30.000 lần cập nhật, tức khoảng 1,13 epoch, nâng tổng lượng huấn luyện lên khoảng 1,6 epoch. Dữ liệu, phép tăng cường ảnh và hai tốc độ học được giữ nguyên. Riêng lịch tốc độ học được khởi động lại thành một chu kỳ mới (1.000 lần cập nhật khởi động, sau đó giảm theo cosine về $2{,}5\times10^{-6}$), vì đến bước 12.000 lịch cũ đã xuống mức sàn và nếu giữ nguyên thì mô hình gần như không học thêm. Lượt này chạy trên một GPU A100 40~GB thuê theo giờ; để vừa bộ nhớ, mỗi lần cập nhật cộng dồn gradient của hai lô 16 mẫu, nên batch hiệu dụng vẫn là 32. Huấn luyện mất 6 giờ 47 phút. Trên Hình~\ref{fig:training-loss}, mất mát tăng lên khoảng 0,12 khi tốc độ học quay lại mức đỉnh trong giai đoạn khởi động, rồi giảm dần về $0{,}045\pm0{,}002$ ở một phần tư cuối, thấp hơn mức 0,079 của lượt đầu. Trước khi đánh giá, nhóm xác định trước cấu hình chính là checkpoint cuối (sau 30.000 lần cập nhật) với $k=25$; cũng checkpoint này với $k=10$ và checkpoint trung gian sau 20.000 lần cập nhật (với $k=25$) chỉ là cấu hình phụ để tham khảo.
+
+Các checkpoint được chạy trên tập TEST seed 10 với 30 lượt tiếng Anh và 30 lượt tiếng Việt, dùng cùng seed, bộ chấm và hồ sơ an toàn với c4b. Do các mô hình chạy trên đúng cùng các cảnh, phép so với c4b là phép so ghép cặp theo seed, và số lượt bất đồng giữa hai mô hình được kiểm bằng phép kiểm McNemar chính xác~\cite{mcnemar1947}. Checkpoint cuối của lượt 12.000 bước và checkpoint cuối của phần huấn luyện tiếp được chạy với hai giá trị $k$ (25 và 10) để xem việc quan sát lại thường xuyên hơn có giúp mô hình sửa hướng và chọn đúng vật hay không. Tiêu chí thành công được đặt trước khi chạy để tránh diễn giải theo kết quả: tỷ lệ chọn đúng vật trong các lượt gắp được phải vượt mức ngẫu nhiên, cụ thể là cận dưới khoảng Wilson 95\% phải lớn hơn 33\%. Với c4b, cận dưới này là 14,2\%. Tiêu chí này được giữ nguyên cho phần huấn luyện tiếp.
+
+\begin{table}[!htbp]
+\centering
+\caption[Kết quả lần tinh chỉnh cuối trên tập TEST seed 10]{Kết quả lần tinh chỉnh cuối trên tập TEST seed 10, 60 lượt mỗi cấu hình (30 tiếng Anh, 30 tiếng Việt). Cột cuối là tỷ lệ chọn đúng vật trong các lượt gắp được, kèm khoảng Wilson 95\%; ``Dừng AT'' là số lượt bị lớp an toàn dừng. ``Mở băng'' là lượt 12.000 bước trên 2.874 episode; ``Huấn luyện tiếp'' là checkpoint sau 30.000 lần cập nhật thêm, ``Trung gian'' là checkpoint sau 20.000 lần; dòng đánh dấu (*) là cấu hình chính đã xác định trước khi chạy.}
+\label{tab:e2e-final}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xrrrrr@{}}
+\toprule
+\textbf{Cấu hình} & \textbf{Hoàn thành} & \textbf{Đúng vật} & \textbf{Gắp được} & \textbf{Dừng AT} & \textbf{Đúng vật / gắp được} \\
+\midrule
+c4b (đối chứng), $k=25$ & 4/60 & 9/60 & 35/60 & 13/60 & 9/35 [14,2; 42,1] \\
+Mở băng, $k=25$ & 5/60 & 10/60 & 27/60 & 24/60 & 10/27 [21,5; 55,8] \\
+Mở băng, $k=10$ & 4/60 & 6/60 & 20/60 & 5/60 & 6/20 [14,5; 51,9] \\
+\midrule
+Huấn luyện tiếp, $k=25$ (*) & 6/60 & 9/60 & 31/60 & 16/60 & 9/31 [16,1; 46,6] \\
+Huấn luyện tiếp, $k=10$ & 9/60 & 13/60 & 25/60 & 4/60 & 13/25 [33,5; 70,0] \\
+Trung gian, $k=25$ & 4/60 & 11/60 & 30/60 & 5/60 & 11/30 [21,9; 54,5] \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Theo Bảng~\ref{tab:e2e-final}, lượt 12.000 bước không đạt tiêu chí đặt trước: cận dưới khoảng Wilson của tỷ lệ chọn đúng trong các lượt gắp được là 21,5\% với $k=25$ và 14,5\% với $k=10$, đều dưới ngưỡng 33\%. Tỷ lệ điểm $10/27$ (37,0\%) cao hơn $9/35$ (25,7\%) của c4b, nhưng chỉ ngang mức ngẫu nhiên của chính các cảnh đó, vốn là 34--37\% khi tính theo số vật đích trên số vật của từng cảnh. Nếu mỗi lượt gắp lấy ngẫu nhiên một vật trên bàn, số lượt chọn đúng kỳ vọng là 9,3 trên 27 lượt, và xác suất đạt từ 10 lượt trở lên do ngẫu nhiên là 0,45. Mô hình mới như vậy không còn chọn kém hơn mức ngẫu nhiên như c4b, nhưng cũng chưa cho thấy dấu hiệu dùng câu lệnh để chọn vật. So ghép cặp trên cùng 60 cảnh cũng không thấy khác biệt với c4b ở số lượt hoàn thành và số lượt chọn đúng (McNemar chính xác, $p=1$ cho cả hai chỉ số với $k=25$; $p=0{,}55$ cho chọn đúng với $k=10$). Kết quả theo ngôn ngữ không nhất quán giữa hai cấu hình: với $k=25$, cả 5 lượt hoàn thành đều là lệnh tiếng Việt (5/30 so với 0/30, Fisher $p=0{,}052$), còn với $k=10$ chiều ngược lại (tiếng Anh 3/30, tiếng Việt 1/30); với số lượt nhỏ như vậy, nhóm không coi đây là bằng chứng về khác biệt giữa hai ngôn ngữ.
+
+Khác biệt rõ giữa lượt 12.000 bước và c4b nằm ở hành vi điều khiển. Với $k=25$, số lượt bị lớp an toàn dừng tăng từ 13 lên 24 ($p=0{,}043$). Cả 24 lượt đều dừng vì đích khớp của đoạn hành động kế tiếp nhảy quá xa so với trạng thái đo được, và số lệnh bị bộ lọc vận tốc giới hạn trong một lượt có trung vị 554, so với 242 của c4b. Với $k=10$, mô hình quan sát lại sau mỗi 10 bước nên bước nhảy giữa hai đoạn hành động nhỏ đi, và số lượt dừng giảm còn 5 so với 13 của c4b ($p=0{,}039$). Đổi lại, số lượt gắp được giảm từ 35 xuống 20 ($p=0{,}017$); trong 36 trên 40 lượt không gắp được, tay máy chạy hết 60~s mà chưa nâng được vật nào. Hai giá trị $k$ vì thế chỉ chuyển dạng thất bại: từ các lượt bị lớp an toàn chặn sang các lượt hết giờ mà chưa gắp được vật. Vì mỗi cảnh được chạy bằng cả hai ngôn ngữ, 60 cặp trên thực tế chỉ đến từ 30 cảnh và các giá trị $p$ ở trên là xấp xỉ (Mục~\ref{sec:protocol}). Nhóm kiểm lại ở cấp cảnh: mỗi cảnh được tính bằng số ngôn ngữ đạt chỉ số đó (0--2) cho từng mô hình, rồi làm kiểm định dấu chính xác trên các cảnh có điểm khác nhau. Ba khác biệt nêu trên vẫn giữ chiều và mức ý nghĩa: số lượt dừng an toàn với $k=25$ (13 cảnh tăng, 4 cảnh giảm, $p=0{,}049$), số lượt gắp được với $k=10$ (5 cảnh tăng, 15 cảnh giảm, $p=0{,}041$) và số lượt dừng với $k=10$ (1 cảnh tăng, 8 cảnh giảm, $p=0{,}039$). Số lượt chọn đúng không khác c4b ở cả hai giá trị $k$ ($p=1$ và $p=0{,}51$).
+
+Ở cấu hình chính, phần huấn luyện tiếp cũng không đạt tiêu chí. Với $k=25$, mô hình hoàn thành 6/60 lượt và chọn đúng 9 trong 31 lượt gắp được (29,0\%, Wilson 95\% 16,1--46,6\%), tức còn thấp hơn mức ngẫu nhiên 33,9\% của chính các cảnh đó; xác suất chọn đúng từ 9 lượt trở lên chỉ do ngẫu nhiên là 0,78. Chênh lệch giữa hai ngôn ngữ cũng lớn hơn các lượt trước. Tiếng Anh chọn đúng 8/30 lượt, còn tiếng Việt chỉ 1/30 (Fisher $p=0{,}026$): trong 14 lượt tiếng Việt gắp được vật, chỉ một lượt nâng đúng vật đích. Checkpoint trung gian cho kết quả tương tự, chọn đúng 11/30 lượt gắp được (Wilson 21,9--54,5\%), ngang mức ngẫu nhiên 35,8\%.
+
+Cấu hình phụ $k=10$ là cấu hình duy nhất có cận dưới khoảng Wilson trên 33\%: mô hình chọn đúng 13 trong 25 lượt gắp được (52,0\%, Wilson 95\% 33,5--70,0\%) và hoàn thành 9/60 lượt, mức cao nhất trong các mô hình đầu cuối của đồ án. Dù vậy, nhóm không tính đây là kết quả đạt, vì ba lý do. Thứ nhất, $k=10$ không phải cấu hình chính đã xác định trước. Vì nhóm đã thử ba cấu hình của cùng một lượt huấn luyện, khi hiệu chỉnh Bonferroni (mức $0{,}05/3$) cận dưới chỉ còn 30,0\%, dưới ngưỡng. Thứ hai, mức ngẫu nhiên của các cảnh mà cấu hình này gắp được vật là 37,3\%, và xác suất chọn đúng từ 13 lượt trở lên chỉ do ngẫu nhiên là 0,089, nên ở mức ý nghĩa 5\% kết quả chưa khác mức ngẫu nhiên. Thứ ba, so ghép cặp với c4b trên cùng 60 cảnh không thấy khác biệt về số lượt chọn đúng (10 lượt chỉ mô hình mới đúng, 6 lượt chỉ c4b đúng, McNemar chính xác $p=0{,}45$) hay số lượt hoàn thành (7 và 2, $p=0{,}18$). Ngay cả so với lượt 12.000 bước cùng $k=10$, số lượt chọn đúng tăng ở 9 cặp và giảm ở 2 cặp nhưng vẫn chưa đạt mức ý nghĩa ($p=0{,}065$; kiểm định dấu cấp cảnh $p=0{,}070$). Kết quả $k=10$ vì vậy là một tín hiệu cần kiểm tra lại trên tập cảnh mới, với $k=10$ được xác định trước, chứ chưa chứng minh mô hình đã dùng câu lệnh để chọn vật.
+
+Thay đổi rõ nhất sau khi huấn luyện tiếp vẫn nằm ở hành vi điều khiển. Với $k=25$, số lượt bị lớp an toàn dừng giảm từ 24 (lượt 12.000 bước) xuống 16 và không còn khác c4b ($p=0{,}66$); với $k=10$, chỉ còn 4 lượt bị dừng so với 13 của c4b ($p=0{,}035$; kiểm định dấu cấp cảnh $p=0{,}039$). Đổi lại, số lượt gắp được với $k=10$ (25/60) vẫn thấp hơn c4b (35/60), dù chênh lệch không còn có ý nghĩa ($p=0{,}064$), vì phần lớn lượt không gắp được là lượt tay máy chạy hết 60~s mà chưa nâng được vật (31 trong 35 lượt).
+
+\subsection{Nhận xét về hướng đầu cuối}
+Với dữ liệu và tài nguyên tính toán của đồ án, hướng đầu cuối chưa đạt tỷ lệ thành công đủ dùng cho ứng dụng phân loại (tối đa 9/60 lượt), và cấu hình chính của lần tinh chỉnh cuối chưa cho thấy mô hình dùng câu lệnh để chọn vật. Hai yếu tố giới hạn phạm vi của kết quả không đạt này. Thứ nhất, lượng huấn luyện vẫn nhỏ so với các công trình gốc. Huấn luyện tiếp đã nâng tổng số lên khoảng 1,6 epoch và đưa mất mát từ 0,079 xuống 0,045, nhưng tỷ lệ chọn đúng ở cấu hình chính không tăng; trong khi đó, các lượt VLA ở vòng 1 chỉ đi khoảng 0,47--0,59 epoch, còn lượt khoảng 6 epoch trên 435 episode (vòng 4) lại chưa được đánh giá vòng kín. Kết quả $k=10$ ở Bảng~\ref{tab:e2e-final} cho thấy chưa thể loại trừ khả năng huấn luyện dài hơn nữa sẽ cho kết quả khác. Thứ hai, thiết kế của lần tinh chỉnh cuối gộp hai thay đổi: dữ liệu ghép cặp và việc mở băng bộ mã hóa được đưa vào cùng lúc, một lựa chọn có chủ đích để vừa ngân sách tính toán, nên phép đo không tách được tác động riêng của từng thay đổi (Mục~\ref{sec:e2e-diagnosis}). Vì vậy các số đo chỉ cho phép kết luận rằng trong các cấu hình và ngân sách đã thử, mô hình đầu cuối chưa học được cách dùng câu lệnh để chọn vật; chúng không cho phép kết luận rằng mô hình VLA đầu cuối không thể học điều này với lượng huấn luyện lớn hơn hoặc với thiết kế tách riêng hai thay đổi.
+
+Phát hiện rõ hơn của lần tinh chỉnh cuối liên quan đến tương tác giữa giao diện hành động và lớp an toàn. Khi bộ mã hóa được mở băng, các đoạn hành động liên tiếp kém nhất quán với trạng thái đo được của tay máy, và lớp an toàn chuyển sự thiếu nhất quán đó thành các lượt dừng trước khi nó thành chuyển động; huấn luyện thêm làm số lượt dừng giảm trở lại (24 xuống 16 với $k=25$). Với giao diện mục tiêu khớp tuyệt đối thực thi theo đoạn, độ liền mạch giữa các đoạn vì thế cần được theo dõi cùng sai số ngoại tuyến mỗi khi thay đổi cấu hình huấn luyện. Một giả thuyết cho hiện tượng này là việc cập nhật bộ mã hóa với lượng huấn luyện chưa đủ đã làm mất một phần biểu diễn tiền huấn luyện (quên thảm khốc, catastrophic forgetting); các phép đo hiện có chưa kiểm tra giả thuyết đó.
+
+Các kết quả trên không mâu thuẫn với các công trình gốc. SmolVLA được tiền huấn luyện trên dữ liệu tay máy SO-100 và được đánh giá với tinh chỉnh trên từng tác vụ~\cite{shukor2025smolvla}, còn OpenVLA và $\pi_0$ được tiền huấn luyện trên hàng chục đến hàng trăm nghìn quỹ đạo từ nhiều robot~\cite{kim2024openvla,black2024pi0,oxe2023}. Panthera-HT không có trong các tập tiền huấn luyện này, và dữ liệu của đồ án chỉ đến từ một bộ chuyên gia trong mô phỏng, nên mô hình phải học cả hình thái tay máy mới lẫn quan hệ giữa câu lệnh và vật từ vài nghìn quỹ đạo. Bài học thiết kế mà nhóm rút ra cho phạm vi dữ liệu và tính toán này là: phần ``hiểu câu lệnh để chọn vật'' nên được giám sát trực tiếp, thay vì để mô hình tự suy ra từ quỹ đạo, nơi tín hiệu về vật đích chỉ xuất hiện gián tiếp qua hướng chuyển động của tay máy.

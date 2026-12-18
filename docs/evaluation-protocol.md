@@ -46,6 +46,8 @@ Each results table records:
 - the list of scene seeds;
 - the path to the raw evaluation log.
 
+The raw records of the runs reported in the capstone report, with the code hashes that produced them, are published in the [evidence dataset](https://huggingface.co/datasets/vla-robot-sorting/vla-robot-sorting-evidence). [`tools/report/vrs_analysis.ipynb`](../tools/report/vrs_analysis.ipynb) recomputes the report's tables from those records.
+
 A script in this repository generates every figure and table from the raw logs. Numbers are never copied by hand.
 
 ## 5. Running a simulated evaluation
