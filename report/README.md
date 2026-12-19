@@ -18,7 +18,7 @@ Bản nộp dùng XeLaTeX và Times New Roman đã cài trên máy. Trên Window
 | `main.tex` | File gốc: thông tin môn học, thứ tự chương |
 | `setup/` | Gói, định dạng, bảng thuật ngữ, trang bìa |
 | `chapters/00-frontmatter.tex` | Lời cam đoan, sử dụng công cụ AI, lời cảm ơn |
-| `chapters/00-abstract.tex, 00-abstract-en.tex` | Tóm tắt tiếng Việt và tiếng Anh |
+| `chapters/00-abstract.tex` | Tóm tắt |
 | `chapters/ch01-introduction.tex` | Chương 1. Giới thiệu và đặt vấn đề |
 | `chapters/ch02-background.tex` | Chương 2. Cơ sở lý thuyết và công trình liên quan |
 | `chapters/ch03-specification.tex` | Chương 3. Đặc tả nhiệm vụ và kiến trúc hệ thống |
@@ -56,6 +56,6 @@ Mỗi chương có một người phụ trách, ghi trong Phụ lục A. Trướ
 
 ## Văn phong
 
-- Viết ngôi thứ nhất số nhiều ("chúng tôi") hoặc câu không chủ ngữ, thống nhất trong toàn bài.
+- Viết ngôi thứ ba nhất quán bằng các cách gọi linh hoạt như "nhóm", "nhóm thực hiện", "nhóm nghiên cứu" hoặc "nhóm tác giả", tránh dùng "chúng tôi" trong báo cáo.
 - Thuật ngữ tiếng Anh chưa có từ tương đương phổ biến thì giữ nguyên, in nghiêng ở lần đầu và đưa vào bảng thuật ngữ.
 - Mỗi đoạn có một ý chính. Không dùng từ cảm thán hay quảng cáo.
