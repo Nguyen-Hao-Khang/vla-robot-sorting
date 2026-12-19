@@ -2,16 +2,16 @@
 \label{sec:modular}
 \label{sec:method}
 
-Chương~\ref{sec:e2e} kết thúc với một chẩn đoán: mô hình đầu cuối học được chuyển động gắp nhưng không học được việc dùng câu lệnh để chọn vật. Chương này đi theo hướng ngược lại. Thay vì chờ một mô hình tự rút ra quan hệ giữa câu lệnh và vật từ quỹ đạo, nhóm tách khâu chọn vật ra, giám sát nó trực tiếp bằng nhãn mô phỏng, và giữ lại phần SmolVLA đã làm tốt là đặc trưng ảnh của tay máy. Mục~\ref{sec:modular-arch} trình bày kiến trúc, lý do có mặt của từng khâu và các tham số đủ để dựng lại hệ; Mục~\ref{sec:application} ghép các khâu thành ứng dụng phân loại chạy được, với giao diện người vận hành và nhật ký đủ chi tiết để biết một lượt dừng ở đâu.
+Chương~\ref{sec:e2e} kết thúc với một chẩn đoán: mô hình đầu cuối học được chuyển động gắp nhưng không học được việc dùng câu lệnh để chọn vật. Chương này đi theo hướng ngược lại. Thay vì chờ một mô hình tự rút ra quan hệ giữa câu lệnh và vật từ quỹ đạo, nhóm tách khâu chọn vật ra, giám sát nó trực tiếp bằng nhãn mô phỏng, và giữ lại phần SmolVLA đã làm tốt, tức đặc trưng ảnh của tay máy. Mục~\ref{sec:modular-arch} trình bày kiến trúc, lý do có mặt của từng khâu và các tham số đủ để dựng lại hệ thống; Mục~\ref{sec:application} ghép các khâu thành ứng dụng phân loại chạy được, với giao diện người vận hành và nhật ký đủ chi tiết để biết một lượt dừng ở đâu.
 
 \subsection{Kiến trúc phân rã dựa trên bộ mã hóa VLA}
 \label{sec:modular-arch}
 
-Mô hình đầu cuối ở Chương~\ref{sec:e2e} điều khiển được tay máy nhưng không biết phải gắp vật nào: c4b gắp được ở 35/60 lượt nhưng chỉ nâng đúng vật đích ở 9/60 lượt. Hướng tiếp cận thứ hai của nhóm xuất phát trực tiếp từ chẩn đoán đó. Thay vì để một mô hình tự suy ra vật đích từ quỹ đạo, hệ thống tách bài toán thành các khâu có thể giám sát và kiểm tra riêng: hiểu câu lệnh, đề xuất vùng ứng viên, chọn vật và khay theo thuộc tính, dự đoán tư thế gắp--đặt, rồi thực thi bằng động học nghịch. Phần SmolVLA đã học được ở chương trước, tức bộ mã hóa thị giác--ngôn ngữ tinh chỉnh trên ảnh Panthera-HT mô phỏng, được giữ lại làm nguồn đặc trưng cho khâu dự đoán tư thế. Cách tổ chức này gần với nhóm hệ thống tách ``chọn cái gì'' khỏi ``làm thế nào'' như SayCan, CLIPort và VoxPoser~\cite{ahn2022saycan,shridhar2021cliport,huang2023voxposer}, nhưng mỗi khâu ở đây nhỏ hơn và được huấn luyện hoặc thiết kế riêng cho bộ vật cố định của đồ án. Hình~\ref{fig:modular-pipeline} cho thấy thứ tự xử lý của các khâu; các mục dưới đây theo đúng thứ tự đó.
+Mô hình đầu cuối ở Chương~\ref{sec:e2e} điều khiển được tay máy nhưng không biết phải gắp vật nào: c4b gắp được vật ở 35/60 lượt nhưng chỉ nâng đúng vật đích ở 9/60 lượt. Hướng tiếp cận thứ hai của nhóm xuất phát trực tiếp từ chẩn đoán đó. Thay vì để một mô hình tự suy ra vật đích từ quỹ đạo, hệ thống tách bài toán thành các khâu có thể giám sát và kiểm tra riêng: hiểu câu lệnh, đề xuất vùng ứng viên, chọn vật và khay theo thuộc tính, dự đoán tư thế gắp--đặt, rồi thực thi bằng động học nghịch. Phần SmolVLA đã học được ở chương trước, tức bộ mã hóa thị giác--ngôn ngữ tinh chỉnh trên ảnh Panthera-HT mô phỏng, được giữ lại làm nguồn đặc trưng cho khâu dự đoán tư thế. Cách tổ chức này gần với nhóm hệ thống tách ``chọn cái gì'' khỏi ``làm thế nào'' như SayCan, CLIPort và VoxPoser~\cite{ahn2022saycan,shridhar2021cliport,huang2023voxposer}, nhưng mỗi khâu ở đây nhỏ hơn và được huấn luyện hoặc thiết kế riêng cho bộ vật cố định của đồ án. Hình~\ref{fig:modular-pipeline} cho thấy thứ tự xử lý của các khâu; các mục dưới đây theo đúng thứ tự đó.
 
 Mỗi khâu có mặt trong hệ vì nó xử lý một lỗi cụ thể đã quan sát ở Chương~\ref{sec:e2e}. Lỗi chính của mô hình đầu cuối là không dùng câu lệnh; vì vậy hệ phân rã dùng bộ luật để chuyển câu lệnh thành tập thuộc tính tường minh, và giao việc chọn vật cho một bộ phân loại thuộc tính huấn luyện bằng nhãn trực tiếp thay vì học gián tiếp qua quỹ đạo. Giải thích (ii) của chẩn đoán cho rằng đặc trưng ảnh chưa phân biệt được các khối gỗ màu gần nhau; vì vậy vùng ứng viên và thuộc tính màu được tính từ ảnh bằng một phép đo màu có thể kiểm tra từng bước. Mô hình đầu cuối luôn chuyển động kể cả khi chọn sai; vì vậy bộ chọn có quyền dừng trước khi tay máy chuyển động khi không có vùng nào đủ tin cậy hoặc khi lệnh mơ hồ. Cuối cùng, phép kiểm phát lại ở vòng 3 đã xác nhận đường thực thi qua động học nghịch hoạt động khi nhận mục tiêu đúng; vì vậy hệ phân rã giao phần thực thi cho động học nghịch và một bộ nội suy quỹ đạo do nhóm viết, và chỉ dùng phần học được của SmolVLA ở nơi nó có ích.
 
-Các thành phần của hệ thuộc ba loại: luật do nhóm thiết kế tay, phần học từ dữ liệu, và phần kế thừa từ mô hình có sẵn. Phần luật gồm bộ phân tích câu lệnh, phép đề xuất vùng bằng sai khác màu và khớp mẫu viền khay, quy tắc chọn và ngưỡng từ chối, các hiệu chỉnh hình học cho vật khó, cùng bộ giải động học nghịch và bộ nội suy quỹ đạo. Phần học gồm bộ phân loại thuộc tính và nhánh dự đoán tư thế (pose head), cả hai đều huấn luyện trên dữ liệu của đồ án với nhãn sinh tự động trong mô phỏng. Phần kế thừa gồm bộ mã hóa SmolVLA (giữ cố định, lấy từ checkpoint delta-EEF) và mô hình động học của Panthera-HT trong bản sao số. Cần phân định như vậy để diễn giải đúng kết quả ở Chương~\ref{sec:experiments}: tỷ lệ thành công của hệ phân rã đo độ tin cậy của toàn bộ chuỗi khâu trên bộ vật đã định nghĩa, không phải khả năng hiểu ngôn ngữ tự do của một mô hình VLA.
+Các thành phần của hệ thuộc ba loại: luật do nhóm tự thiết kế thủ công, phần học từ dữ liệu, và phần kế thừa từ mô hình có sẵn. Phần luật gồm bộ phân tích câu lệnh, phép đề xuất vùng bằng sai khác màu và khớp mẫu viền khay, quy tắc chọn và ngưỡng từ chối, các hiệu chỉnh hình học cho vật khó, cùng bộ giải động học nghịch và bộ nội suy quỹ đạo. Phần học gồm bộ phân loại thuộc tính và nhánh dự đoán tư thế (pose head), cả hai đều huấn luyện trên dữ liệu của đồ án với nhãn sinh tự động trong mô phỏng. Phần kế thừa gồm bộ mã hóa SmolVLA (giữ cố định, lấy từ checkpoint delta-EEF) và mô hình động học của Panthera-HT trong bản sao số. Cần phân định như vậy để diễn giải đúng kết quả ở Chương~\ref{sec:experiments}: tỷ lệ thành công của hệ phân rã đo độ tin cậy của toàn bộ chuỗi khâu trên bộ vật đã định nghĩa, không phải khả năng hiểu ngôn ngữ tự do của một mô hình VLA.
 
 \begin{figure}[!htbp]
 \centering
@@ -33,12 +33,12 @@ Khi chạy, hệ phân rã gồm hai tiến trình Python. Tiến trình ứng d
 \toprule
 \textbf{Khâu (tiến trình)} & \textbf{Đầu vào} & \textbf{Đầu ra} & \textbf{Nhịp chạy} \\
 \midrule
-Quan sát (ứng dụng) & Ảnh RGB tổng quan $320\times240$ từ SAPIEN; ảnh tham chiếu của cảnh & Tệp ảnh và một yêu cầu JSON & Mỗi lần quan sát \\
-Phân tích câu lệnh (suy luận) & Câu lệnh & Thuộc tính vật và khay, cờ lệnh gom, từ chỉ phía; hoặc lý do từ chối & Mỗi yêu cầu \\
-Đề xuất vùng (suy luận) & Ảnh, ảnh tham chiếu, hiệu chuẩn camera & Hộp vùng gắp; vùng khay kèm kiểu viền, độ sâu, ô thả; tâm vùng trên mặt bàn & Mỗi yêu cầu \\
-Thuộc tính và chọn (suy luận) & Đặc trưng vùng, thuộc tính yêu cầu & Chỉ số vùng vật và vùng khay; hoặc trạng thái mơ hồ, không thấy vật, không thấy khay & Mỗi yêu cầu \\
-Nhánh dự đoán tư thế (suy luận) & Ảnh tổng quan, câu lệnh, vùng đã chọn & Độ dịch $x,y$, độ cao $z$ và hướng cho gắp và đặt & Mỗi yêu cầu \\
-Hiệu chỉnh hình học (suy luận) & Ảnh, ảnh tham chiếu, vùng vật, tư thế dự đoán & Tư thế gắp đã chỉnh, phương án dự phòng & Mỗi yêu cầu \\
+Quan sát (ứng dụng) & Ảnh RGB tổng quan $320\times240$ từ SAPIEN; ảnh tham chiếu của cảnh & Tệp ảnh và một yêu cầu JSON & Mỗi lần quan sát \\ \addlinespace[0.5em]
+Phân tích câu lệnh (suy luận) & Câu lệnh & Thuộc tính vật và khay, cờ lệnh gom, từ chỉ phía; hoặc lý do từ chối & Mỗi yêu cầu \\ \addlinespace[0.5em]
+Đề xuất vùng (suy luận) & Ảnh, ảnh tham chiếu, hiệu chuẩn camera & Hộp vùng gắp; vùng khay kèm kiểu viền, độ sâu, ô thả; tâm vùng trên mặt bàn & Mỗi yêu cầu \\ \addlinespace[0.5em]
+Thuộc tính và chọn (suy luận) & Đặc trưng vùng, thuộc tính yêu cầu & Chỉ số vùng vật và vùng khay; hoặc trạng thái mơ hồ, không thấy vật, không thấy khay & Mỗi yêu cầu \\ \addlinespace[0.5em]
+Nhánh dự đoán tư thế (suy luận) & Ảnh tổng quan, câu lệnh, vùng đã chọn & Độ dịch $x,y$, độ cao $z$ và hướng cho gắp và đặt & Mỗi yêu cầu \\ \addlinespace[0.5em]
+Hiệu chỉnh hình học (suy luận) & Ảnh, ảnh tham chiếu, vùng vật, tư thế dự đoán & Tư thế gắp đã chỉnh, phương án dự phòng & Mỗi yêu cầu \\ \addlinespace[0.5em]
 Thực thi (ứng dụng) & Tư thế gắp, đặt; trạng thái khớp & Mục tiêu khớp qua lớp an toàn; trạng thái kết thúc pha & 15~Hz \\
 \bottomrule
 \end{tabularx}
@@ -84,29 +84,29 @@ Bộ luật từ chối câu dài dưới 4 hoặc quá 240 ký tự, câu khôn
 \toprule
 \textbf{Mục} & \textbf{Giá trị (số lượng)} & \textbf{Kích thước hoặc ví dụ} \\
 \midrule
-\multicolumn{3}{@{}l}{\emph{Vật (13 vật)}} \\
-Khối lập phương nhỏ & gỗ mộc (1) & $30\times30\times30$~mm \\
-Khối trụ nhỏ & gỗ mộc (1) & đường kính 30~mm, cao 30~mm \\
-Khối hộp chữ nhật nhỏ & xanh dương, đỏ, xanh lá, tím (4) & $30\times15\times30$~mm, đặt đứng \\
-Khối hộp chữ nhật lớn & xanh lá, gỗ mộc (2) & $60\times30\times15$~mm, đặt nằm \\
-Lăng trụ tam giác lớn & gỗ mộc (1) & đáy tam giác đều cạnh 52~mm, cao 30~mm \\
-Lăng trụ tam giác nhỏ & cam, vàng (2) & đáy tam giác đều cạnh 42~mm, cao 30~mm \\
+\multicolumn{3}{@{}l}{\emph{Vật (13 vật)}} \\ \addlinespace[0.5em]
+Khối lập phương nhỏ & gỗ mộc (1) & $30\times30\times30$~mm \\ \addlinespace[0.5em]
+Khối trụ nhỏ & gỗ mộc (1) & đường kính 30~mm, cao 30~mm \\ \addlinespace[0.5em]
+Khối hộp chữ nhật nhỏ & xanh dương, đỏ, xanh lá, tím (4) & $30\times15\times30$~mm, đặt đứng \\ \addlinespace[0.5em]
+Khối hộp chữ nhật lớn & xanh lá, gỗ mộc (2) & $60\times30\times15$~mm, đặt nằm \\ \addlinespace[0.5em]
+Lăng trụ tam giác lớn & gỗ mộc (1) & đáy tam giác đều cạnh 52~mm, cao 30~mm \\ \addlinespace[0.5em]
+Lăng trụ tam giác nhỏ & cam, vàng (2) & đáy tam giác đều cạnh 42~mm, cao 30~mm \\ \addlinespace[0.5em]
 Khối bán trụ nhỏ & cam, vàng (2) & rộng 35~mm, dày 30~mm, cao 17,5~mm \\
 \midrule
-\multicolumn{3}{@{}l}{\emph{Khay (2 hoặc 3 khay mỗi cảnh)}} \\
-Màu & trắng, xám, đen, nâu (4) & -- \\
-Kiểu viền & vuông, chữ nhật, tròn (3) & $100\times100$~mm; $140\times90$~mm; đường kính 100~mm \\
-Độ sâu & nông, sâu (2) & thành cao 20~mm hoặc 60~mm; thành dày 6~mm, đáy 4~mm \\
+\multicolumn{3}{@{}l}{\emph{Khay (2 hoặc 3 khay mỗi cảnh)}} \\ \addlinespace[0.5em]
+Màu & trắng, xám, đen, nâu (4) & -- \\ \addlinespace[0.5em]
+Kiểu viền & vuông, chữ nhật, tròn (3) & $100\times100$~mm; $140\times90$~mm; đường kính 100~mm \\ \addlinespace[0.5em]
+Độ sâu & nông, sâu (2) & thành cao 20~mm hoặc 60~mm; thành dày 6~mm, đáy 4~mm \\ \addlinespace[0.5em]
 Bố trí & hai hoặc ba khay trên một hàng & $x=\pm0{,}12$~m hoặc $x\in\{-0{,}18;\,0;\,0{,}18\}$~m; $y=-0{,}20$~m \\
 \midrule
-\multicolumn{3}{@{}l}{\emph{Từ điển (mỗi giá trị có một từ tiếng Anh và một từ tiếng Việt)}} \\
-Màu vật & 7 giá trị & red/đỏ, natural wood/gỗ mộc \\
-Hình dạng & 5 giá trị & cube/khối lập phương, half cylinder/khối bán trụ \\
-Kích cỡ & 2 giá trị & small/nhỏ, large/lớn \\
-Màu khay & 4 giá trị & grey/xám, brown/nâu \\
-Kiểu viền; độ sâu & 3; 2 giá trị & round/tròn, deep/sâu \\
-Vị trí khay & 3 giá trị & left/trái, middle/giữa \\
-Danh từ khay; từ nối đích & 5 từ; 8 từ & tray, bin/khay, thùng; into, onto/vào, sang \\
+\multicolumn{3}{@{}l}{\emph{Từ điển (mỗi giá trị có một từ tiếng Anh và một từ tiếng Việt)}} \\ \addlinespace[0.5em]
+Màu vật & 7 giá trị & red/đỏ, natural wood/gỗ mộc \\ \addlinespace[0.5em]
+Hình dạng & 5 giá trị & cube/khối lập phương, half cylinder/khối bán trụ \\ \addlinespace[0.5em]
+Kích cỡ & 2 giá trị & small/nhỏ, large/lớn \\ \addlinespace[0.5em]
+Màu khay & 4 giá trị & grey/xám, brown/nâu \\ \addlinespace[0.5em]
+Kiểu viền; độ sâu & 3; 2 giá trị & round/tròn, deep/sâu \\ \addlinespace[0.5em]
+Vị trí khay & 3 giá trị & left/trái, middle/giữa \\ \addlinespace[0.5em]
+Danh từ khay; từ nối đích & 5 từ; 8 từ & tray, bin/khay, thùng; into, onto/vào, sang \\ \addlinespace[0.5em]
 Biến thể & 6 bí danh, 9 lỗi gõ & gray, bán trụ; yelow, khya \\
 \bottomrule
 \end{tabularx}
@@ -162,33 +162,33 @@ với $\mathcal{A}$ là tập thuộc tính được nêu và $v_a$ là giá tr�
 \toprule
 \textbf{Tham số} & \textbf{Giá trị} \\
 \midrule
-\multicolumn{2}{@{}l}{\emph{Đề xuất vùng gắp}} \\
-Mặt phẳng chiếu, vùng làm việc & $z=0{,}76$~m; $|x|\le0{,}260$~m, $-0{,}109\le y\le0{,}175$~m \\
-Ngưỡng tiền cảnh (LAB 8 bit) & $\lVert\Delta(L,a,b)\rVert\ge20$ hoặc $\lVert\Delta(a,b)\rVert\ge13$; không làm mịn \\
-Thành phần liên thông & 8 lân cận; 24--3200 điểm ảnh; cạnh ngắn $\ge4$ điểm ảnh \\
-Tách vật chạm nhau & lõi cách biên $\ge4$ điểm ảnh, diện tích lõi $\ge8$; 2--4 lõi cách nhau $\ge11$ điểm ảnh; mỗi phần $\ge35$ điểm ảnh \\
+\multicolumn{2}{@{}l}{\emph{Đề xuất vùng gắp}} \\ \addlinespace[0.5em]
+Mặt phẳng chiếu, vùng làm việc & $z=0{,}76$~m; $|x|\le0{,}260$~m, $-0{,}109\le y\le0{,}175$~m \\ \addlinespace[0.5em]
+Ngưỡng tiền cảnh (LAB 8 bit) & $\lVert\Delta(L,a,b)\rVert\ge20$ hoặc $\lVert\Delta(a,b)\rVert\ge13$; không làm mịn \\ \addlinespace[0.5em]
+Thành phần liên thông & 8 lân cận; 24--3200 điểm ảnh; cạnh ngắn $\ge4$ điểm ảnh \\ \addlinespace[0.5em]
+Tách vật chạm nhau & lõi cách biên $\ge4$ điểm ảnh, diện tích lõi $\ge8$; 2--4 lõi cách nhau $\ge11$ điểm ảnh; mỗi phần $\ge35$ điểm ảnh \\ \addlinespace[0.5em]
 Vùng cuối & 24--1050 điểm ảnh; cạnh $\ge3$ điểm ảnh \\
 \midrule
-\multicolumn{2}{@{}l}{\emph{Đề xuất khay}} \\
-Bản đồ biên & Gauss $3\times3$; Sobel trên ba kênh LAB; giãn $3\times3$ \\
-Mẫu và lưới dịch & 3 kiểu viền $\times$ 2 độ sâu; $\delta x$ bước 8~mm trong $\pm16$~mm, $\delta y$ bước 6~mm trong $\pm12$~mm; $\ge95\%$ điểm viền trong ảnh \\
+\multicolumn{2}{@{}l}{\emph{Đề xuất khay}} \\ \addlinespace[0.5em]
+Bản đồ biên & Gauss $3\times3$; Sobel trên ba kênh LAB; giãn $3\times3$ \\ \addlinespace[0.5em]
+Mẫu và lưới dịch & 3 kiểu viền $\times$ 2 độ sâu; $\delta x$ bước 8~mm trong $\pm16$~mm, $\delta y$ bước 6~mm trong $\pm12$~mm; $\ge95\%$ điểm viền trong ảnh \\ \addlinespace[0.5em]
 Ngưỡng nhận khay; ô thả & $e\ge2{,}0$; ô thả tại $\pm25$~mm ($\pm35$~mm với khay chữ nhật) \\
 \midrule
-\multicolumn{2}{@{}l}{\emph{Đặc trưng vùng (số chiều)}} \\
-Vật & màu 9; kích cỡ 4 (rộng, cao, tỷ số cạnh, điền đầy); hình dạng 17 \\
+\multicolumn{2}{@{}l}{\emph{Đặc trưng vùng (số chiều)}} \\ \addlinespace[0.5em]
+Vật & màu 9; kích cỡ 4 (rộng, cao, tỷ số cạnh, điền đầy); hình dạng 17 \\ \addlinespace[0.5em]
 Khay & màu 9 (nửa trung tâm); kiểu viền 17; độ sâu 18 (thêm tọa độ $y$) \\
 \midrule
-\multicolumn{2}{@{}l}{\emph{Bộ phân loại thuộc tính}} \\
-Ridge nhân RBF & $\lambda=0{,}15$; $h=\max(0{,}2;\ 0{,}48\cdot\operatorname{median} d)$, giá trị lưu 0,715--0,829; hệ số trước softmax 6 \\
-Số lớp & màu vật 7, hình dạng 5, kích cỡ 2; màu khay 4, kiểu viền 3, độ sâu 2 \\
-Dữ liệu bộ gốc & 81 ảnh, 39 bố cục; 266 vùng gắp, 207 vùng khay; nhãn vật trong 20~mm \\
-Dữ liệu bộ thích nghi & 98 bố cục khớp, 56 bố cục kiểm định; 517 vùng gắp, 242 vùng khay; nhãn trong 17~mm (vật), 24~mm (khay) \\
+\multicolumn{2}{@{}l}{\emph{Bộ phân loại thuộc tính}} \\ \addlinespace[0.5em]
+Ridge nhân RBF & $\lambda=0{,}15$; $h=\max(0{,}2;\ 0{,}48\cdot\operatorname{median} d)$, giá trị lưu 0,715--0,829; hệ số trước softmax 6 \\ \addlinespace[0.5em]
+Số lớp & màu vật 7, hình dạng 5, kích cỡ 2; màu khay 4, kiểu viền 3, độ sâu 2 \\ \addlinespace[0.5em]
+Dữ liệu bộ gốc & 81 ảnh, 39 bố cục; 266 vùng gắp, 207 vùng khay; nhãn vật trong 20~mm \\ \addlinespace[0.5em]
+Dữ liệu bộ thích nghi & 98 bố cục khớp, 56 bố cục kiểm định; 517 vùng gắp, 242 vùng khay; nhãn trong 17~mm (vật), 24~mm (khay) \\ \addlinespace[0.5em]
 Trộn & $p=0{,}35\,p_{\text{gốc}}+0{,}65\,p_{\text{thích nghi}}$; viền và độ sâu khay: $0{,}12$ học $+\ 0{,}88$ mẫu viền \\
 \midrule
-\multicolumn{2}{@{}l}{\emph{Bộ chọn}} \\
-Điểm vùng & cực tiểu xác suất trên các thuộc tính được nêu \\
-Ngưỡng & chấp nhận 0,60 (gắp), 0,48 (khay); mơ hồ khi hơn một vùng $\ge0{,}38$; dưới ngưỡng: mơ hồ nếu điểm cao nhất $\ge0{,}30$ \\
-Từ chỉ phía & vùng đầu $\ge0{,}60$ và cách vùng kế tiếp $\ge35$~mm theo $x$ \\
+\multicolumn{2}{@{}l}{\emph{Bộ chọn}} \\ \addlinespace[0.5em]
+Điểm vùng & cực tiểu xác suất trên các thuộc tính được nêu \\ \addlinespace[0.5em]
+Ngưỡng & chấp nhận 0,60 (gắp), 0,48 (khay); mơ hồ khi hơn một vùng $\ge0{,}38$; dưới ngưỡng: mơ hồ nếu điểm cao nhất $\ge0{,}30$ \\ \addlinespace[0.5em]
+Từ chỉ phía & vùng đầu $\ge0{,}60$ và cách vùng kế tiếp $\ge35$~mm theo $x$ \\ \addlinespace[0.5em]
 Lệnh gom & tối đa 6 vòng; bỏ vùng cách vị trí đã gắp $\le24$~mm; khay dời $>45$~mm thì dừng; ô thả mới cách ô đã dùng $>25$~mm; tối đa 3 lần chọn lại khi không có nghiệm IK \\
 \bottomrule
 \end{tabularx}
@@ -225,10 +225,10 @@ Vì tập huấn luyện nhỏ, sai số tư thế trên tập giữ riêng có 
 \toprule
 \textbf{Vật} & \textbf{Điều kiện} & \textbf{Mẫu, lưới góc, ngưỡng} & \textbf{Phần tư thế thay đổi} \\
 \midrule
-Lăng trụ nằm (``mái'') & cờ cảnh có lăng trụ đo đạc; hộp 9--42 điểm ảnh & tam giác nửa đáy 20 hoặc 30~mm, dày 30~mm; bước 5°; IoU $\ge0{,}86$ và hơn mẫu hộp, lập phương, bán trụ ít nhất 0,012 & chỉ khi dịch $\le16$~mm: $x,y$ theo tâm khớp, $z=0{,}752$~m, hướng mới \\
-Hộp chữ nhật nhỏ & $p(\text{hộp})\ge0{,}80$ & mẫu $30\times15\times30$~mm; bước 5°; IoU $\ge0{,}88$; dịch $\le16$~mm & chỉ khi hướng kẹp khớp được lệch hơn 25° so với hướng học được: $x,y$ theo tâm khớp, hướng mới \\
-Khối bán trụ & $p(\text{bán trụ})\ge0{,}75$ & bán kính 17,5~mm, dày 30~mm; 0--175° bước 5°; IoU $\ge0{,}85$; dịch $\le20$~mm & $x,y$ theo tâm khớp; $z$ bằng trung vị $z$ gắp bán trụ trong tập huấn luyện; hướng mới (dự phòng nghiêng 55° và 85°) \\
-Lăng trụ đứng & $p(\text{lăng trụ})\ge0{,}60$ & tam giác đều bán kính ngoại tiếp 24,2 hoặc 30~mm, cao 30~mm; 0--117° bước 3°; IoU $\ge0{,}82$; dịch $\le25$~mm & chỉ hướng; ba góc kẹp cách nhau 60° xếp theo độ gần hướng học được \\
+Lăng trụ nằm (``mái'') & cờ cảnh có lăng trụ đo đạc; hộp 9--42 điểm ảnh & tam giác nửa đáy 20 hoặc 30~mm, dày 30~mm; bước 5°; IoU $\ge0{,}86$ và hơn mẫu hộp, lập phương, bán trụ ít nhất 0,012 & chỉ khi dịch $\le16$~mm: $x,y$ theo tâm khớp, $z=0{,}752$~m, hướng mới \\ \addlinespace[0.5em]
+Hộp chữ nhật nhỏ & $p(\text{hộp})\ge0{,}80$ & mẫu $30\times15\times30$~mm; bước 5°; IoU $\ge0{,}88$; dịch $\le16$~mm & chỉ khi hướng kẹp khớp được lệch hơn 25° so với hướng học được: $x,y$ theo tâm khớp, hướng mới \\ \addlinespace[0.5em]
+Khối bán trụ & $p(\text{bán trụ})\ge0{,}75$ & bán kính 17,5~mm, dày 30~mm; 0--175° bước 5°; IoU $\ge0{,}85$; dịch $\le20$~mm & $x,y$ theo tâm khớp; $z$ bằng trung vị $z$ gắp bán trụ trong tập huấn luyện; hướng mới (dự phòng nghiêng 55° và 85°) \\ \addlinespace[0.5em]
+Lăng trụ đứng & $p(\text{lăng trụ})\ge0{,}60$ & tam giác đều bán kính ngoại tiếp 24,2 hoặc 30~mm, cao 30~mm; 0--117° bước 3°; IoU $\ge0{,}82$; dịch $\le25$~mm & chỉ hướng; ba góc kẹp cách nhau 60° xếp theo độ gần hướng học được \\ \addlinespace[0.5em]
 Hộp chữ nhật lớn & khi bước trước không áp dụng; $p(\text{hộp})\ge0{,}60$ & mẫu $30\times15\times30$ và $60\times30\times15$~mm; bước 5°; mẫu lớn thắng với IoU $\ge0{,}80$; dịch $<22$~mm & chỉ hướng \\
 \bottomrule
 \end{tabularx}
@@ -248,22 +248,22 @@ Khâu cuối chuyển tư thế gắp và đặt thành chuyển động, và ho
 \toprule
 \textbf{Tham số} & \textbf{Giá trị} \\
 \midrule
-\multicolumn{2}{@{}l}{\emph{Nhánh dự đoán tư thế}} \\
-Bộ mã hóa & SmolVLA delta-EEF vòng 3, giữ cố định; SmolVLM2-500M, 16 tầng; ảnh đệm $512\times512$; câu tối đa 64 token \\
-Đầu vào & chỉ camera tổng quan; ảnh 960, mô tả cục bộ 101, câu lệnh 1920, băm n-gram 512, cờ thuộc tính 13 (gắp) / 12 (đặt) \\
-Kiến trúc & độ rộng 24; MLP vùng $226\to64\to24$; truy vấn $48\to24$; xếp hạng $72\to24\to1$; tư thế $96\to48\to6$; dropout 0,15 và 0,10; không có cơ chế chú ý \\
-Tham số huấn luyện được & 130\,368 \\
-Đầu ra & $x,y$: độ dịch so với tâm vùng; $z$ và véc-tơ quay: tuyệt đối; chuẩn hóa với độ lệch chuẩn tối thiểu 6~mm, 6~mm, 8~mm, 0,22; 0,22; 0,22~rad \\
-Mất mát & CE $+\ 0{,}5\cdot$SmoothL1($\beta=0{,}6$; trọng số 1,5; 1,5; 1,0; 0,45; 0,45; 0,45) $+\ 0{,}65\cdot$BCE thuộc tính \\
-Tối ưu & AdamW, $2\times10^{-3}$, suy giảm 0,02, batch 16, cắt gradient 3,0; tối đa 64 epoch, dừng sớm sau 20; seed 4408 \\
+\multicolumn{2}{@{}l}{\emph{Nhánh dự đoán tư thế}} \\ \addlinespace[0.5em]
+Bộ mã hóa & SmolVLA delta-EEF vòng 3, giữ cố định; SmolVLM2-500M, 16 tầng; ảnh đệm $512\times512$; câu tối đa 64 token \\ \addlinespace[0.5em]
+Đầu vào & chỉ camera tổng quan; ảnh 960, mô tả cục bộ 101, câu lệnh 1920, băm n-gram 512, cờ thuộc tính 13 (gắp) / 12 (đặt) \\ \addlinespace[0.5em]
+Kiến trúc & độ rộng 24; MLP vùng $226\to64\to24$; truy vấn $48\to24$; xếp hạng $72\to24\to1$; tư thế $96\to48\to6$; dropout 0,15 và 0,10; không có cơ chế chú ý \\ \addlinespace[0.5em]
+Tham số huấn luyện được & 130\,368 \\ \addlinespace[0.5em]
+Đầu ra & $x,y$: độ dịch so với tâm vùng; $z$ và véc-tơ quay: tuyệt đối; chuẩn hóa với độ lệch chuẩn tối thiểu 6~mm, 6~mm, 8~mm, 0,22; 0,22; 0,22~rad \\ \addlinespace[0.5em]
+Mất mát & CE $+\ 0{,}5\cdot$SmoothL1($\beta=0{,}6$; trọng số 1,5; 1,5; 1,0; 0,45; 0,45; 0,45) $+\ 0{,}65\cdot$BCE thuộc tính \\ \addlinespace[0.5em]
+Tối ưu & AdamW, $2\times10^{-3}$, suy giảm 0,02, batch 16, cắt gradient 3,0; tối đa 64 epoch, dừng sớm sau 20; seed 4408 \\ \addlinespace[0.5em]
 Dữ liệu và lần chạy & 67 mẫu khớp, 14 mẫu (7 bố cục) chọn checkpoint, 80 mẫu (42 bố cục) giữ riêng; ghép vùng trong 25~mm (gắp), 35~mm (đặt); 31 epoch, giữ epoch 11; 80,7~s, bộ nhớ GPU đỉnh 1801,4~MiB \\
 \midrule
-\multicolumn{2}{@{}l}{\emph{Thực thi}} \\
-Động học nghịch & bình phương tối thiểu tắt dần, $\lambda=10^{-4}$; trọng số tác vụ 1; 1; 1; 0,3; 0,3; 0,3; bước tối đa 0,25~rad; giới hạn khớp thu hẹp 0,005~rad; 45 vòng lặp \\
-Nội suy Descartes & đường thẳng và slerp; bước $\le8$~mm hoặc $\le0{,}055$~rad; mỗi điểm sai số $\le3$~mm, $\le0{,}03$~rad, bước khớp $\le0{,}25$~rad \\
-Độ cao & vận chuyển: bàn $+\ 0{,}19$~m, nghiêng 40°; khoảng hở trên vật 70, 60, 50, 45~mm \\
-Giới hạn điểm cuối & $|x|\le0{,}31$~m; $-0{,}245\le y\le0{,}19$~m; bàn $+\ 0{,}005\le z\le$ bàn $+\ 0{,}18$~m \\
-Nhịp và giới hạn động & 15~Hz; đa thức bậc năm; $|\dot q|\le1{,}0$~rad/s, $|\ddot q|\le4{,}0$~rad/s²; tối đa 60~s mỗi lượt \\
+\multicolumn{2}{@{}l}{\emph{Thực thi}} \\ \addlinespace[0.5em]
+Động học nghịch & bình phương tối thiểu tắt dần, $\lambda=10^{-4}$; trọng số tác vụ 1; 1; 1; 0,3; 0,3; 0,3; bước tối đa 0,25~rad; giới hạn khớp thu hẹp 0,005~rad; 45 vòng lặp \\ \addlinespace[0.5em]
+Nội suy Descartes & đường thẳng và slerp; bước $\le8$~mm hoặc $\le0{,}055$~rad; mỗi điểm sai số $\le3$~mm, $\le0{,}03$~rad, bước khớp $\le0{,}25$~rad \\ \addlinespace[0.5em]
+Độ cao & vận chuyển: bàn $+\ 0{,}19$~m, nghiêng 40°; khoảng hở trên vật 70, 60, 50, 45~mm \\ \addlinespace[0.5em]
+Giới hạn điểm cuối & $|x|\le0{,}31$~m; $-0{,}245\le y\le0{,}19$~m; bàn $+\ 0{,}005\le z\le$ bàn $+\ 0{,}18$~m \\ \addlinespace[0.5em]
+Nhịp và giới hạn động & 15~Hz; đa thức bậc năm; $|\dot q|\le1{,}0$~rad/s, $|\ddot q|\le4{,}0$~rad/s²; tối đa 60~s mỗi lượt \\ \addlinespace[0.5em]
 Kẹp & lệnh chuẩn hóa (1 mở, 0 đóng); giữ 14 khung khi đóng, 15 khung khi mở \\
 \bottomrule
 \end{tabularx}
@@ -278,12 +278,12 @@ Kẹp & lệnh chuẩn hóa (1 mở, 0 đóng); giữ 14 khung khi đóng, 15 kh
 \toprule
 \textbf{Tiêu chí} & \textbf{VLA đầu cuối (Chương~\ref{sec:e2e})} & \textbf{Hệ phân rã (chương này)} \\
 \midrule
-Hiểu câu lệnh & Học ngầm từ quỹ đạo; chưa chọn đúng vật trên mức ngẫu nhiên & Luật và từ điển; chỉ hiểu mẫu câu đã định nghĩa \\
-Nhận diện vật & Học ngầm trong bộ mã hóa & Sai khác LAB, mẫu viền khay và bộ thuộc tính học từ nhãn tự động \\
-Sinh chuyển động & Đoạn lệnh khớp từ flow matching & Tư thế đích, IK và nội suy đường thẳng \\
-Dữ liệu cần & Hàng nghìn quỹ đạo có ghép cặp câu lệnh & Vài trăm ảnh có nhãn vùng; vài chục mẫu có nhãn tư thế \\
-Truy vết lỗi & Khó tách lỗi chọn vật với lỗi điều khiển & Có điểm kiểm tra sau mỗi khâu \\
-Mở rộng vật mới & Thu thêm quỹ đạo & Thêm từ điển, nhãn thuộc tính và hiệu chỉnh hình học \\
+Hiểu câu lệnh & Học ngầm từ quỹ đạo; chưa chọn đúng vật trên mức ngẫu nhiên & Luật và từ điển; chỉ hiểu mẫu câu đã định nghĩa \\ \addlinespace[0.5em]
+Nhận diện vật & Học ngầm trong bộ mã hóa & Sai khác LAB, mẫu viền khay và bộ thuộc tính học từ nhãn tự động \\ \addlinespace[0.5em]
+Sinh chuyển động & Đoạn lệnh khớp từ flow matching & Tư thế đích, IK và nội suy đường thẳng \\ \addlinespace[0.5em]
+Dữ liệu cần & Hàng nghìn quỹ đạo có ghép cặp câu lệnh & Vài trăm ảnh có nhãn vùng; vài chục mẫu có nhãn tư thế \\ \addlinespace[0.5em]
+Truy vết lỗi & Khó tách lỗi chọn vật với lỗi điều khiển & Có điểm kiểm tra sau mỗi khâu \\ \addlinespace[0.5em]
+Mở rộng vật mới & Thu thêm quỹ đạo & Thêm từ điển, nhãn thuộc tính và hiệu chỉnh hình học \\ \addlinespace[0.5em]
 Kết quả lệnh đơn (mô phỏng) & 4/60 (c4b); tối đa 9/60 sau lần tinh chỉnh cuối & 50/60 \\
 \bottomrule
 \end{tabularx}
@@ -294,7 +294,7 @@ Bảng~\ref{tab:approach-compare} tóm tắt sự đánh đổi giữa hai hư�
 \subsection{Hiện thực và tích hợp ứng dụng phân loại}
 \label{sec:application}
 
-Một mô hình dự đoán tư thế tốt chưa đủ để có một trạm phân loại dùng được. Giữa câu lệnh của người dùng và chuyển động của tay máy còn nhiều khâu nối tiếp, khâu sau dựa vào kết quả của khâu trước, và khi một lượt dừng giữa chừng, nhóm cần biết nó dừng ở khâu nào. Mục này ghép các khâu ở Mục~\ref{sec:modular-arch} thành một ứng dụng hoàn chỉnh, mô tả theo đường đi của một câu lệnh từ lúc nhập tới lúc vật nằm trong khay, rồi xét những chỗ luồng này dễ gãy: lệnh gom, ranh giới giữa các khâu và các phiên có người vận hành.
+Một mô hình dự đoán tư thế tốt chưa đủ để có một hệ thống phân loại dùng được. Giữa câu lệnh của người dùng và chuyển động của tay máy còn nhiều khâu nối tiếp, khâu sau dựa vào kết quả của khâu trước, và khi một lượt dừng giữa chừng, nhóm cần biết nó dừng ở khâu nào. Mục này ghép các khâu ở Mục~\ref{sec:modular-arch} thành một ứng dụng hoàn chỉnh, mô tả theo đường đi của một câu lệnh từ lúc nhập tới lúc vật nằm trong khay, rồi xét những chỗ luồng này dễ gãy: lệnh gom, ranh giới giữa các khâu và các phiên có người vận hành.
 
 \subsubsection{Luồng suy luận và điều khiển}
 Một lượt bắt đầu khi ứng dụng nhận một câu lệnh, chẳng hạn yêu cầu đặt một vật có màu và hình dạng nhất định vào một khay. Khâu đầu tiên chuẩn bị ảnh, vì mọi bước sau đều cần một ảnh khớp với các tham số đã hiệu chuẩn. Ứng dụng đọc ảnh RGB tổng quan, ảnh tham chiếu bàn trống của cảnh và thông số camera. Nếu cấu hình có phép biến đổi ảnh về góc nhìn đã hiệu chuẩn, ứng dụng áp cùng phép biến đổi đó cho cả ảnh hiện tại lẫn ảnh tham chiếu. Chỉ cần một trong hai ảnh không qua phép biến đổi, phép so điểm ảnh ở khâu sau sẽ so hai hệ tọa độ khác nhau và mọi vùng đề xuất đều sai.
@@ -315,10 +315,10 @@ Lệnh gom nhiều vật không thể giải quyết bằng một lần suy lu�
 Cách dừng này ảnh hưởng trực tiếp tới việc đánh giá. Trạng thái ``không phát hiện thêm vật phù hợp'' xuất hiện cả khi hệ thống đã gom đủ vật lẫn khi bộ nhận diện bỏ sót một vật còn trên bàn, nên tự ứng dụng không phân biệt được mình đã hoàn thành hay chưa. Vì vậy, việc đã gom đủ tập vật hay chưa do bộ chấm xác định độc lập, dựa trên dấu vết nhấc vật và trạng thái cuối của cảnh.
 
 \subsubsection{Giao diện thử nghiệm với mô hình ngôn ngữ lớn}
-Luồng xử lý ở trên chỉ hiểu những cấu trúc câu mà bộ luật phân tích câu lệnh đã định nghĩa, còn khi trình diễn, người dùng nói tự do. Để lấp khoảng trống này, nhóm xây thêm một giao diện dòng lệnh cho bản sao số, nằm ngoài luồng nghiệm thu và chỉ dùng khi trình diễn hoặc khi thu dữ liệu thủ công. Giao diện gọi mô hình Gemini qua API để chuyển câu nói tự do thành lệnh có cấu trúc. Các mô hình được gọi theo thứ tự: mô hình Flash-Lite trả lời trước, còn mô hình Gemini Robotics-ER chỉ được hỏi thêm khi câu trả lời đầu không hợp lệ hoặc cần ý kiến thứ hai. Mô hình ngôn ngữ chỉ làm nhiệm vụ dịch câu lệnh; mọi lệnh khớp sinh ra sau đó vẫn đi qua bộ lọc an toàn ở Mục~\ref{sec:safety}, nên một câu trả lời sai của mô hình ngôn ngữ không thể gây ra chuyển động vượt giới hạn. Các phép đánh giá ở Chương~\ref{sec:experiments} không dùng giao diện này, nên số liệu ở đó không phụ thuộc vào dịch vụ bên ngoài.
+Luồng xử lý ở trên chỉ hiểu những cấu trúc câu mà bộ luật phân tích câu lệnh đã định nghĩa, còn khi trình diễn, người dùng có thể nhập câu lệnh tự do. Để lấp khoảng trống này, nhóm xây thêm một giao diện dòng lệnh cho bản sao số, nằm ngoài luồng nghiệm thu và chỉ dùng khi trình diễn hoặc khi thu dữ liệu thủ công. Giao diện gọi mô hình Gemini qua API để chuyển câu nói tự do thành lệnh có cấu trúc. Các mô hình được gọi theo thứ tự: mô hình Flash-Lite trả lời trước, còn mô hình Gemini Robotics-ER chỉ được hỏi thêm khi câu trả lời đầu không hợp lệ hoặc cần ý kiến thứ hai. Mô hình ngôn ngữ chỉ làm nhiệm vụ dịch câu lệnh; mọi lệnh khớp sinh ra sau đó vẫn đi qua bộ lọc an toàn ở Mục~\ref{sec:safety}, nên một câu trả lời sai của mô hình ngôn ngữ không thể gây ra chuyển động vượt giới hạn. Các phép đánh giá ở Chương~\ref{sec:experiments} không dùng giao diện này, nên số liệu ở đó không phụ thuộc vào dịch vụ bên ngoài.
 
 \subsubsection{Phạm vi đã tích hợp}
-Ở trạng thái hiện tại, ứng dụng mô phỏng nhận lệnh trực tiếp, hiển thị chuyển động trong SAPIEN và cho xem cả góc quan sát tổng quan lẫn góc cổ tay. Khi chạy liên tiếp, người dùng có thể đổi cảnh hoặc tiếp tục trên cảnh vừa đặt vật. Mỗi lượt để lại log gồm lệnh, mã cảnh, kết quả chọn vùng, quỹ đạo và trạng thái chấm, đủ để tái dựng lượt đó qua từng khâu. Phần còn thiếu là lớp giao tiếp với thế giới thật. Khi Panthera-HT và camera về phòng thí nghiệm, nhóm phải thay lớp quan sát và lớp thực thi bằng giao diện phần cứng đã xác minh theo Mục~\ref{sec:hardware} và Mục~\ref{sec:cameras}, đồng thời xác nhận hiệu chuẩn và phản hồi điều khiển trước khi đo toàn trình.
+Ở trạng thái hiện tại, ứng dụng mô phỏng nhận lệnh trực tiếp, hiển thị chuyển động trong SAPIEN và cho xem cả góc quan sát tổng quan lẫn góc cổ tay. Khi chạy liên tiếp, người dùng có thể đổi cảnh hoặc tiếp tục trên cảnh vừa đặt vật. Mỗi lượt để lại log gồm lệnh, mã cảnh, kết quả chọn vùng, quỹ đạo và trạng thái chấm, đủ để tái dựng lượt đó qua từng khâu. Phần còn thiếu là lớp giao tiếp với thế giới thật. Khi chuyển sang Panthera-HT và camera thật, nhóm phải thay lớp quan sát và lớp thực thi bằng giao diện phần cứng đã xác minh theo Mục~\ref{sec:hardware} và Mục~\ref{sec:cameras}, đồng thời xác nhận hiệu chuẩn và phản hồi điều khiển trước khi đo toàn trình.
 
 
 \subsubsection{Điểm giao tiếp giữa quan sát, suy luận và thực thi}
@@ -336,9 +336,9 @@ Lệnh gom đặt thêm một yêu cầu lên ranh giới này, vì cùng một 
 \toprule
 Khâu & Dữ liệu quan sát & Trường hợp cần đối chiếu \\
 \midrule
-Chỉ dẫn & Câu nhập và câu đã chuẩn hóa & Thiếu khay, mô tả nhập nhằng, thay thuộc tính hoặc số lượng \\
-Vùng ảnh & Số ứng viên và tâm vùng chọn & Không thấy vật, không thấy khay, nhầm giữa hai vùng lân cận \\
-Thực thi & Kết quả lập đường và các pha đã chạy & Không tiếp cận được, nhấc hỏng, dừng giữa pha vận chuyển \\
+Chỉ dẫn & Câu nhập và câu đã chuẩn hóa & Thiếu khay, mô tả nhập nhằng, thay thuộc tính hoặc số lượng \\ \addlinespace[0.5em]
+Vùng ảnh & Số ứng viên và tâm vùng chọn & Không thấy vật, không thấy khay, nhầm giữa hai vùng lân cận \\ \addlinespace[0.5em]
+Thực thi & Kết quả lập đường và các pha đã chạy & Không tiếp cận được, nhấc hỏng, dừng giữa pha vận chuyển \\ \addlinespace[0.5em]
 Kết thúc & Vật đã nhấc, khay cuối và phản hồi kẹp & Bỏ sót vật trong lệnh gom, thả sai khay hoặc xê dịch vật ngoài lệnh \\
 \bottomrule
 \end{tabularx}

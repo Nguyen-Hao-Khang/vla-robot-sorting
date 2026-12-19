@@ -1,6 +1,6 @@
 # ADR 0002: An end-to-end VLA as the main system
 
-- Status: Accepted
+- Status: Superseded in part by [ADR 0006](0006-modular-vla-architecture.md)
 - Date: 2026-10-27
 
 ## Context

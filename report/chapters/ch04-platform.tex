@@ -9,7 +9,7 @@ Cả hướng đầu cuối lẫn hệ phân rã đều cần cùng một phần
 Các yêu cầu ở Chương~\ref{sec:specification} chỉ đạt được khi lệnh do mô hình sinh ra tới tay máy đúng quy ước và không gây va chạm. Giữa mô hình và tay máy có một chuỗi khâu: giao diện lệnh, mô hình động học, bộ lọc an toàn và giới hạn thời gian của vòng điều khiển; khâu nào cũng có thể làm lệch hoặc chặn lệnh trước khi lệnh thành chuyển động. Các phần dưới đây đi qua từng khâu theo thứ tự đó, rồi gom những phép kiểm chỉ làm được trên thiết bị thật vào phần cuối.
 
 \subsubsection{Cánh tay Panthera-HT}
-Hệ thống nhắm đến Panthera-HT, một tay máy sáu khớp quay có kẹp hai ngón. Bản hiện tại chạy trên mô hình số của tay máy trong SAPIEN, nên các đại lượng mà lượt đánh giá ghi lại đều lấy từ bộ mô phỏng: vị trí khớp, độ mở thực của kẹp và vị trí đầu kẹp tính từ động học thuận. Cách làm này cho phép phát triển toàn bộ chuỗi xử lý trước khi có phần cứng.
+Hệ thống nhắm đến Panthera-HT, một tay máy sáu khớp quay có kẹp hai ngón. Phiên bản hệ thống hiện tại chạy trên mô hình số của tay máy trong SAPIEN, nên các đại lượng mà lượt đánh giá ghi lại đều lấy từ bộ mô phỏng: vị trí khớp, độ mở thực của kẹp và vị trí đầu kẹp tính từ động học thuận. Cách làm này cho phép phát triển toàn bộ chuỗi xử lý trước khi có phần cứng.
 
 Tài liệu của HighTorque cung cấp SDK C++ và Python, cùng đường dẫn đến gói ROS~2 có hỗ trợ trình điều khiển, điều khiển và mô phỏng~\cite{hightorque2026panthera}. Mô hình số lấy từ nguồn này mô tả đúng cấu trúc động học và vị trí gắn camera, nên đủ cho việc phát triển thuật toán. Ngược lại, tham số quán tính, thông số kẹp và giới hạn vận hành phụ thuộc phiên bản phần cứng và firmware cụ thể; vì vậy cấu hình của phòng thí nghiệm phải được đối chiếu với thiết bị nhận được trước khi chọn giao diện phát lệnh.
 
@@ -86,11 +86,11 @@ Hai hồ sơ trong Bảng~\ref{tab:safety-profiles} phục vụ hai mục đích
 \toprule
 \textbf{Thành phần} & \textbf{Thời gian và quan hệ với vòng điều khiển} \\
 \midrule
-SmolVLA, sinh đoạn 50 hành động & 0,68--0,78~s (fp32, 10 bước tích phân, 1,0~GB bộ nhớ GPU) \\
-Thực thi 25 bước mỗi đoạn & Đoạn dài 1,67~s; suy luận tuần tự chiếm khoảng 45\% thời gian đoạn \\
-Thực thi 10 bước mỗi đoạn & Đoạn dài 0,67~s; thời gian chờ suy luận gần bằng thời gian chuyển động \\
-Evo-1, sinh một đoạn & 4,8--5,4~s, dài hơn cả đoạn 50 bước \\
-Hệ phân rã & Suy luận một lần trước mỗi lần gắp--đặt, nằm ngoài vòng 15~Hz \\
+SmolVLA, sinh đoạn 50 hành động & 0,68--0,78~s (fp32, 10 bước tích phân, 1,0~GB bộ nhớ GPU) \\ \addlinespace[0.5em]
+Thực thi 25 bước mỗi đoạn & Đoạn dài 1,67~s; suy luận tuần tự chiếm khoảng 45\% thời gian đoạn \\ \addlinespace[0.5em]
+Thực thi 10 bước mỗi đoạn & Đoạn dài 0,67~s; thời gian chờ suy luận gần bằng thời gian chuyển động \\ \addlinespace[0.5em]
+Evo-1, sinh một đoạn & 4,8--5,4~s, dài hơn cả đoạn 50 bước \\ \addlinespace[0.5em]
+Hệ phân rã & Suy luận một lần trước mỗi lần gắp--đặt, nằm ngoài vòng 15~Hz \\ \addlinespace[0.5em]
 Đường USB--CAN FD và trình điều khiển & \emph{chờ đo} trên thiết bị thật \\
 \bottomrule
 \end{tabularx}
@@ -100,8 +100,10 @@ Với mô hình đầu cuối, suy luận nằm ngay trong vòng điều khiển
 
 Hệ phân rã có cấu trúc thời gian khác hẳn. Suy luận chỉ chạy một lần trước mỗi lần gắp--đặt, sau đó bộ thực thi phát chuỗi mục tiêu khớp đã lập, nên độ trễ suy luận không nằm trong vòng 15~Hz; vòng này chỉ gồm bộ lọc an toàn và việc phát mục tiêu khớp. Đo trên CPU, một yêu cầu suy luận của hệ phân rã mất trung vị 1,28~s, phần lớn ở bộ mã hóa SmolVLA, trong khi phần chuyển động của một lượt kéo dài trung vị 20~s (Bảng~\ref{tab:modular-latency}). Nhờ vậy hệ phân rã chịu được bộ suy luận chậm hơn, đổi lại nó không phản ứng được với thay đổi của cảnh trong khi đang thực hiện một lần gắp. Thành phần còn thiếu trong ngân sách là độ trễ trên thiết bị thật, gồm đường USB--CAN FD và trình điều khiển.
 
-\subsubsection{Các phép kiểm tra cần làm khi có thiết bị thật}
+\subsubsection{Lớp điều khiển và các phép kiểm tra khi có thiết bị thật}
 Tài liệu của HighTorque mô tả Panthera-HT là tay máy sáu trục dùng các cụm khớp hành tinh, với các chế độ điều khiển vị trí, vận tốc, mô-men và điều khiển kết hợp~\cite{hightorque2026panthera,pantheraRos}. Đường truyền lệnh gồm hai lớp: ở lớp động cơ, tài liệu C++ chỉ ra đường đi qua cổng nối tiếp ảo USB tới bo chuyển tiếp CAN FD; ở lớp ứng dụng, ví dụ ROS~2 dùng MoveIt để lập quỹ đạo và \emph{ros2\_control} để nội suy và chuyển động tay máy. Một lệnh của mô hình vì thế đi qua ba định dạng: mục tiêu do mô hình sinh, dữ liệu mà trình điều khiển ROS~2 chấp nhận, và giao tiếp giữa trình điều khiển với cơ cấu chấp hành. Các phép kiểm dưới đây được sắp để khoanh vùng sai lệch theo ba định dạng đó.
+
+Để sẵn sàng kết nối với tay máy thật, nhóm viết sẵn lớp điều khiển trong \texttt{src/\allowbreak{}vla\_\allowbreak{}robot\_\allowbreak{}sorting/\allowbreak{}hardware/\allowbreak{}}, bám theo gói Panthera-HT\_ROS2 của hãng (commit \texttt{afcdc21})~\cite{pantheraRos}. Lớp \texttt{SafePantheraController} nạp hồ sơ \texttt{real} từ \texttt{configs/\allowbreak{}safety.json} vào \texttt{ActionSafetyFilter} và dùng \texttt{JointConvention} để quy đổi chiều quay, độ lệch góc khớp và độ mở kẹp giữa quy ước của hãng và URDF. Ở mỗi chu kỳ 15~Hz, bộ điều khiển kiểm tra watchdog, từ chối trạng thái khớp quá cũ (\texttt{EXECUTION\_\allowbreak{}STALE}) hoặc sai phiên bản hệ quy chiếu (\texttt{TRANSFORM\_\allowbreak{}STALE}), giữ vị trí khi lệnh bị từ chối và dừng khẩn cấp khi bộ lọc trả về \texttt{STOPPED}. Bên dưới có hai đường truyền, ứng với hai cách chạy gói của hãng. \texttt{Ros2ControlTransport} gửi mỗi mục tiêu thành một quỹ đạo một điểm qua action \texttt{FollowJointTrajectory} của \texttt{arm\_\allowbreak{}controller} và \texttt{gripper\_\allowbreak{}controller}, rồi đọc phản hồi từ \texttt{/\allowbreak{}joint\_\allowbreak{}states}; đường này hợp với nhịp 15~Hz. \texttt{ArmControlNodeTransport} làm việc với nút \texttt{arm\_\allowbreak{}control\_\allowbreak{}node}, nút gọi SDK C++ qua CAN: lớp này bật tay máy bằng \texttt{enable\_\allowbreak{}srv}, gửi mục tiêu khớp qua \texttt{arm\_\allowbreak{}joint\_\allowbreak{}cmd}, đặt độ mở kẹp bằng \texttt{gripper\_\allowbreak{}srv}, đọc lỗi động cơ từ \texttt{arm\_\allowbreak{}status} và dừng bằng \texttt{stop\_\allowbreak{}srv}. Vì nút này chạy tới đích rồi mới nhận lệnh kế tiếp, đường thứ hai chỉ hợp với các điểm mốc của hệ phân rã. Gói ROS~2 này chỉ chứa SDK C++, nên mã Python của nhóm đi qua nút ROS~2 thay vì gọi SDK trực tiếp. Hai đường dùng chung một giao diện ROS tối giản (\texttt{RosGraph}): bản chạy thật dùng \texttt{rclpy}, còn kiểm thử đơn vị dùng một đồ thị ROS giả lập trong bộ nhớ để kiểm tra tên topic, kiểu thông điệp, thứ tự lệnh và cách xử lý lỗi. Mã này chưa được chạy với ROS~2 Humble hay với tay máy thật; việc đó là bước đầu của kế hoạch ở Mục~\ref{sec:next-stage}.
 
 Với hệ phân rã, nhóm dự định khảo sát giao diện mục tiêu quỹ đạo của ROS~2 trước, vì giao diện này gần nhất với cách bộ thực thi đang làm việc trong mô phỏng; SDK được giữ làm đường đối chiếu ở lớp sát thiết bị. Giữ cả hai giao diện giúp cô lập lỗi: nếu vị trí khớp phản hồi đã sai ngay ở cấp SDK, lỗi nằm ở phần cứng hoặc cấu hình, và phần xử lý ảnh hay suy luận không phải điểm đầu tiên cần kiểm tra. Bảng~\ref{tab:hardware-handoff} đặt ranh giới giao tiếp đã dùng trong mô phỏng cạnh đường điều khiển dự kiến. Điểm cần quyết định nằm ở dòng đầu: nếu cả bộ thực thi của nhóm lẫn MoveIt cùng lập đường, hai lớp có thể tranh nhau quyết định quỹ đạo, nên chỉ một lớp được giữ vai trò này.
 
@@ -113,8 +115,8 @@ Với hệ phân rã, nhóm dự định khảo sát giao diện mục tiêu qu�
 \toprule
 Dữ liệu & Mô phỏng đã sử dụng & Đường điều khiển dự kiến trên thiết bị \\
 \midrule
-Mục tiêu pha & Bộ thực thi chuyển tư thế gắp và đặt thành mục tiêu khớp từ trạng thái hiện tại. & Bộ điều phối gửi mục tiêu từng pha trong hệ đế cho bộ lập quỹ đạo. Nếu khảo sát gửi trực tiếp quỹ đạo khớp đã lập, chỉ một lớp chịu trách nhiệm lập đường. \\
-Quỹ đạo sáu khớp & Bộ thực thi theo dõi mục tiêu theo bước mô phỏng. & MoveIt có thể lập quỹ đạo từ mục tiêu pha. Bộ điều khiển thực thi quỹ đạo qua lớp giao tiếp phần cứng và trả phản hồi khớp có dấu thời gian. \\
+Mục tiêu pha & Bộ thực thi chuyển tư thế gắp và đặt thành mục tiêu khớp từ trạng thái hiện tại. & Bộ điều phối gửi mục tiêu từng pha trong hệ đế cho bộ lập quỹ đạo. Nếu khảo sát gửi trực tiếp quỹ đạo khớp đã lập, chỉ một lớp chịu trách nhiệm lập đường. \\ \addlinespace[0.5em]
+Quỹ đạo sáu khớp & Bộ thực thi theo dõi mục tiêu theo bước mô phỏng. & MoveIt có thể lập quỹ đạo từ mục tiêu pha. Bộ điều khiển thực thi quỹ đạo qua lớp giao tiếp phần cứng và trả phản hồi khớp có dấu thời gian. \\ \addlinespace[0.5em]
 Kẹp và xác nhận pha & Lệnh độ mở và phản hồi kẹp được ghi cùng kết quả pha. & Xác nhận giao diện điều khiển kẹp, quy đổi độ mở và kiểm tra phản hồi riêng. Chỉ chuyển pha sau khi trạng thái khớp và trạng thái kẹp phù hợp với điều kiện của pha vừa chạy. \\
 \bottomrule
 \end{tabularx}
@@ -142,13 +144,13 @@ Trong mô phỏng, nội tại và ngoại tại của camera được biết ch
 \toprule
 \textbf{Mục ghi} & \textbf{Lý do} \\
 \midrule
-Mã camera, độ phân giải gốc, chế độ vận hành & Xác định bộ tham số nào áp dụng cho luồng ảnh nào \\
-Vùng cắt ảnh & Cắt và đổi kích thước làm thay đổi nội tại tương ứng \\
-Độ méo & Cần cho bước hiệu chỉnh méo trước khi quy chiếu \\
-Phơi sáng, cân bằng trắng & Ảnh hưởng tới phép so với ảnh tham chiếu bàn trống \\
-Dấu thời gian từng luồng & Ghép ảnh cổ tay với trạng thái khớp khi tay máy chuyển động \\
-Sai số chiếu lại & Độ khớp của mô hình camera trên ảnh bảng hiệu chuẩn \\
-Sai số tại điểm kiểm tra độc lập (tâm và cạnh) & Độ lệch tọa độ tại vùng thao tác \\
+Mã camera, độ phân giải gốc, chế độ vận hành & Xác định bộ tham số nào áp dụng cho luồng ảnh nào \\ \addlinespace[0.5em]
+Vùng cắt ảnh & Cắt và đổi kích thước làm thay đổi nội tại tương ứng \\ \addlinespace[0.5em]
+Độ méo & Cần cho bước hiệu chỉnh méo trước khi quy chiếu \\ \addlinespace[0.5em]
+Phơi sáng, cân bằng trắng & Ảnh hưởng tới phép so với ảnh tham chiếu bàn trống \\ \addlinespace[0.5em]
+Dấu thời gian từng luồng & Ghép ảnh cổ tay với trạng thái khớp khi tay máy chuyển động \\ \addlinespace[0.5em]
+Sai số chiếu lại & Độ khớp của mô hình camera trên ảnh bảng hiệu chuẩn \\ \addlinespace[0.5em]
+Sai số tại điểm kiểm tra độc lập (tâm và cạnh) & Độ lệch tọa độ tại vùng thao tác \\ \addlinespace[0.5em]
 Ảnh tham chiếu bàn có khay & Dùng cho bước đề xuất vùng; gắn với bố trí camera và ánh sáng \\
 \bottomrule
 \end{tabularx}
@@ -176,6 +178,8 @@ trong đó $B$ là hệ đế, $E$ là hệ đầu công tác và $C_\mathrm{w}$
 
 Trên thiết bị thật, nhóm sẽ thu ảnh bảng hiệu chuẩn để đo nội tại, đo biến đổi từ camera sang hệ đế, rồi báo hai loại sai số có trong biên bản hiệu chuẩn: sai số chiếu lại cho biết mô hình camera khớp với chính các ảnh đã dùng để ước lượng nó, còn sai số tại các điểm kiểm tra độc lập, đặt ở cả tâm lẫn cạnh vùng làm việc, cho biết tọa độ suy ra lệch bao nhiêu ở nơi tay máy thực sự thao tác. Mỗi ảnh gắn với dấu thời gian, độ phân giải gốc và mã hiệu chuẩn, vì ảnh $320\times240$ đưa vào mô hình là kết quả của phép cắt và đổi kích thước từ ảnh gốc và nội tại phải được cập nhật theo đúng phép biến đổi đó. Ảnh hiện tại và ảnh tham chiếu bàn trống đi qua cùng một chuỗi hiệu chỉnh méo, cắt, đổi kích thước hoặc quy chiếu mặt phẳng; trước khi bật suy luận, các mốc bàn được chiếu lại vào ảnh đã xử lý để xác nhận ảnh và bộ tham số dùng chung một hệ tọa độ pixel. Cuối cùng, hai phép kiểm tại bàn tách hai nguyên nhân của một lượt gắp hỏng: phép kiểm ảnh giữ nguyên vật và bố cục rồi đổi điều kiện sáng, phơi sáng hoặc cân bằng trắng; phép kiểm hình học đặt vật chuẩn ở các điểm đã đo và so sai số quy đổi trong hệ bàn mà không qua bộ nhận diện. Nếu vùng được chọn đúng mà tọa độ lệch, nguyên nhân nằm ở ngoại tại, độ méo hoặc giả định chiều cao; nếu hình học ổn định mà bộ nhận diện mất vật khi phơi sáng thay đổi, cần xem lại thiết lập thu ảnh, ảnh tham chiếu bàn trống và bộ phân loại thuộc tính.
 
+Để phục vụ ngay các bước đo kiểm trên khi camera thật được lắp đặt, nhóm thực hiện đã viết sẵn mô-đun \texttt{src/\allowbreak{}vla\_\allowbreak{}robot\_\allowbreak{}sorting/\allowbreak{}calibration/\allowbreak{}camera\_\allowbreak{}calibration.py}. Mô-đun này cài đặt hàm ước lượng nội tại bằng phương pháp Zhang qua \texttt{cv2.calibrateCamera} (\texttt{calibrate\_\allowbreak{}intrinsics\_\allowbreak{}zhang}), phép cập nhật nội tại sau cắt và đổi kích thước ảnh (\texttt{scale\_\allowbreak{}for\_\allowbreak{}crop\_\allowbreak{}resize}), phép chiếu tia nhìn xuống mặt phẳng tác vụ và đo sai số tại các điểm kiểm tra độc lập (\texttt{evaluate\_\allowbreak{}independent\_\allowbreak{}checkpoints}), phép tính tư thế camera cổ tay $T_{B\leftarrow C_\mathrm{w}}(t)$ trên chuỗi URDF của Panthera-HT kết hợp kiểm tra độ lệch dấu thời gian ảnh--khớp (\texttt{match\_\allowbreak{}frame\_\allowbreak{}to\_\allowbreak{}joint\_\allowbreak{}state}), cùng lớp bọc thu ảnh đặt \texttt{CAP\_\allowbreak{}PROP\_\allowbreak{}BUFFERSIZE=1} (\texttt{CameraCaptureStream}) và cấu trúc lưu biên bản \texttt{CalibrationRecord} khớp với Bảng~\ref{tab:calibration-record}. Các thành phần này mới được kiểm thử đơn vị trên ảnh bàn cờ tổng hợp, điểm kiểm tra mô phỏng và luồng khung hình giả lập; chưa có lần chạy nào với camera thật.
+
 \subsubsection{Các cấu hình dùng để khảo sát sai lệch camera}
 Vì mọi phép quy đổi ở trên phụ thuộc vào tư thế camera, bộ đánh giá mở rộng có một nhóm cảnh trong đó camera tổng quan bị dịch khỏi vị trí danh định. Cảnh giữ nguyên cách bố trí của kịch bản và chỉ thay tư thế camera theo tham số của cảnh. Hai chế độ suy luận nhận cùng ảnh nhưng khác nhau ở phép quy đổi tọa độ: một chế độ tiếp tục dùng hiệu chuẩn danh định, như một hệ thống không biết camera đã bị xê dịch; chế độ còn lại dùng tham số của tư thế camera đã dịch, như một hệ thống vừa được hiệu chuẩn lại. Ở chế độ thứ hai, thông số ngoại tại được lấy trực tiếp từ thiết lập mô phỏng, tức là một phép hiệu chuẩn không có sai số. Trên thiết bị, các thông số này phải được ước lượng và kiểm tra bằng phép đo, nên chế độ thứ hai mô tả trường hợp thuận lợi nhất của việc hiệu chuẩn lại, khi sai số ước lượng bằng không. Bảng~\ref{tab:camera-variations} phân biệt các loại thay đổi mà nhóm cảnh này và các phép kiểm tại bàn nhắm tới.
 
@@ -187,9 +191,9 @@ Vì mọi phép quy đổi ở trên phụ thuộc vào tư thế camera, bộ �
 \toprule
 Biến thiên & Tác động trực tiếp & Phép kiểm phù hợp \\
 \midrule
-Dịch chuyển hoặc đổi hướng camera & Đổi hình chiếu của vật và quan hệ camera với bàn & So sai số tại các điểm có tọa độ bàn đã đo \\
-Cắt và thay kích thước ảnh & Đổi tọa độ pixel và tham số chiếu tương ứng & Chiếu cùng điểm ra ảnh trước và sau tiền xử lý \\
-Lấy nét, phơi sáng và cân bằng trắng & Đổi độ sắc nét, độ sáng hoặc màu của vùng ứng viên & Giữ bố cục và đo kết quả chọn vùng qua nhiều ảnh \\
+Dịch chuyển hoặc đổi hướng camera & Đổi hình chiếu của vật và quan hệ camera với bàn & So sai số tại các điểm có tọa độ bàn đã đo \\ \addlinespace[0.5em]
+Cắt và thay kích thước ảnh & Đổi tọa độ pixel và tham số chiếu tương ứng & Chiếu cùng điểm ra ảnh trước và sau tiền xử lý \\ \addlinespace[0.5em]
+Lấy nét, phơi sáng và cân bằng trắng & Đổi độ sắc nét, độ sáng hoặc màu của vùng ứng viên & Giữ bố cục và đo kết quả chọn vùng qua nhiều ảnh \\ \addlinespace[0.5em]
 Lệch thời gian giữa ảnh cổ tay và khớp & Đổi tư thế camera suy ra từ động học & Đối chiếu dấu thời gian và độ lệch khi tay máy đứng yên, chuyển động \\
 \bottomrule
 \end{tabularx}
@@ -216,11 +220,11 @@ Dữ liệu của nhánh dự đoán tư thế được tính theo mẫu; mỗi 
 \toprule
 \textbf{Phần} & \textbf{Mẫu} & \textbf{Bố cục} & \textbf{Vai trò} \\
 \midrule
-Phát triển & 81 & 39 & Gồm hai phần dưới \\
-\quad Khớp tham số & 67 & -- & Huấn luyện \\
-\quad Chọn mô hình & 14 & 7 & Chọn checkpoint trong quá trình học \\
-Giữ riêng & 80 & 42 & Đánh giá tư thế trên ảnh \\
-Tổng tệp chính & 161 & -- & \\
+Phát triển & 81 & 39 & Gồm hai phần dưới \\ \addlinespace[0.5em]
+\quad Khớp tham số & 67 & -- & Huấn luyện \\ \addlinespace[0.5em]
+\quad Chọn mô hình & 14 & 7 & Chọn checkpoint trong quá trình học \\ \addlinespace[0.5em]
+Giữ riêng & 80 & 42 & Đánh giá tư thế trên ảnh \\ \addlinespace[0.5em]
+Tổng tệp chính & 161 & -- & \\ \addlinespace[0.5em]
 Kiểm tra bổ sung & 12 & -- & Nạp từ tệp riêng, ngoài 161 mẫu; chưa đủ hồ sơ để báo số bố cục giao nhau với các tập khác \\
 \bottomrule
 \end{tabularx}
@@ -247,9 +251,9 @@ Nghiệm thu mô phỏng & 162 & Chấm toàn trình bằng cấu hình RGB đã
 Vì mọi kết luận về khả năng tổng quát hóa đều dựa trên giả định tập đánh giá chưa được dùng khi phát triển, nhóm đối soát giả định này bằng khóa thay vì chỉ dựa vào quy trình chia. Mã bố cục trong dữ liệu của nhánh dự đoán tư thế và mã khởi tạo của các lượt đánh giá đều mang số seed, nên có thể so trực tiếp. Bảng~\ref{tab:partition-audit} tổng hợp phép đối chiếu khóa số đã lưu: hai tập của nhánh dự đoán tư thế không trùng khóa với nhau, và cũng không trùng khóa số với 162 lượt trước thích nghi, 162 lượt nghiệm thu và 30 cặp RGB. Phép kiểm này có giới hạn: nó phát hiện được lượt dùng lại cùng định danh, nhưng một cảnh tương đương được dựng dưới khóa khác vẫn có thể lọt qua. Phạm vi của tập dùng để chọn cấu hình RGB được nêu riêng ở phần kết quả RGB.
 
 \subsubsection{Dữ liệu quan sát, mục tiêu huấn luyện và dữ liệu chấm}
-Bộ mô phỏng biết đáp án của mọi lượt, nên rủi ro lớn nhất khi thu dữ liệu là để đáp án lọt vào đầu vào của mô hình. Nhóm tránh rủi ro này bằng cách phân định vai trò của từng loại dữ liệu ngay khi tạo mẫu. Ảnh tổng quan và câu lệnh là đầu vào quan sát. Tư thế lấy từ lần thao tác tham chiếu là mục tiêu để học. Danh tính vật đích và trạng thái cuối của môi trường chỉ phục vụ tạo nhãn hoặc chấm kết quả. Khi triển khai, ứng dụng phải tự chọn ứng viên từ ảnh và chỉ dẫn. Như vậy, trạng thái mô phỏng được dùng để tạo nhãn lúc thu dữ liệu nhưng không bao giờ được cấp cho ứng dụng trong phiên kiểm thử. Mô hình không có đường nào đọc trạng thái của bộ mô phỏng, nên tỷ lệ thành công đo được phản ánh khả năng suy ra đích từ ảnh.
+Bộ mô phỏng biết đáp án của mọi lượt, nên rủi ro lớn nhất khi thu dữ liệu là để đáp án lọt vào đầu vào của mô hình. Nhóm tránh rủi ro này bằng cách phân định vai trò của từng loại dữ liệu ngay khi tạo mẫu. Ảnh tổng quan và câu lệnh là đầu vào quan sát. Tư thế lấy từ lần thao tác tham chiếu là mục tiêu để học. Danh tính vật đích và trạng thái cuối của môi trường chỉ phục vụ tạo nhãn hoặc chấm kết quả. Khi triển khai, ứng dụng phải tự chọn ứng viên từ ảnh và chỉ dẫn. Như vậy, trạng thái mô phỏng được dùng để tạo nhãn lúc thu dữ liệu nhưng không bao giờ được cấp cho ứng dụng trong phiên kiểm thử. Mô hình không có cách nào đọc trạng thái của bộ mô phỏng, nên tỷ lệ thành công đo được phản ánh khả năng suy ra đích từ ảnh.
 
-Cùng lý do đó quyết định cách chia tập. Nếu hai câu lệnh dùng lại ảnh của một bố cục, phép chia ngẫu nhiên theo mẫu có thể đưa hai ảnh gần như giống hệt vào cả tập huấn luyện và tập kiểm tra, và kết quả kiểm tra khi đó đo khả năng nhớ ảnh hơn là khả năng tổng quát hóa. Chia theo bố cục giữ các mẫu có quan hệ như vậy trong cùng một nhóm. Hệ quả phụ là số mẫu luôn lớn hơn số bố cục, do mỗi bố cục có thể hỗ trợ nhiều lệnh hoặc nhiều vùng; vì vậy quy mô tập dữ liệu trong báo cáo luôn được nêu bằng cả hai con số, như trong Bảng~\ref{tab:pose-head-split}.
+Cùng lý do đó quyết định cách chia tập. Nếu hai câu lệnh dùng lại ảnh của một bố cục, phép chia ngẫu nhiên theo mẫu có thể đưa hai ảnh gần như giống hệt vào cả tập huấn luyện và tập kiểm tra, và kết quả kiểm tra khi đó đo khả năng nhớ ảnh hơn là khả năng tổng quát hóa. Chia theo bố cục giữ các mẫu có quan hệ như vậy trong cùng một nhóm. Hệ quả phụ là số mẫu luôn lớn hơn số bố cục, do mỗi bố cục có thể được dùng cho nhiều lệnh hoặc nhiều vùng; vì vậy quy mô tập dữ liệu trong báo cáo luôn được nêu bằng cả hai con số, như trong Bảng~\ref{tab:pose-head-split}.
 
 \subsubsection{Dữ liệu quỹ đạo cho mô hình đầu cuối}
 \label{sec:data-trajectories}
@@ -276,11 +280,11 @@ Câu lệnh được sinh từ mẫu câu chứ không do người viết cho t�
 \toprule
 \textbf{Tập} & \textbf{Episode} & \textbf{Ghi chú} \\
 \midrule
-Thử nghiệm & 80 & Kiểm tra đường dữ liệu và huấn luyện \\
-seed-1 & 450 & 136.739 khung hình; 209 câu tiếng Anh, 241 câu tiếng Việt \\
-\texttt{blocks\_v1\_1} & 1.769 & Khối màu; lệnh một vật và lệnh gom; dùng cho c4b \\
-\texttt{paired\_s61\_0/1/2} & 889 & Cùng bố cục, nhiều câu lệnh chỉ đích khác nhau \\
-\texttt{paired\_s52} & 216 & Như trên, seed cảnh 52 \\
+Thử nghiệm & 80 & Kiểm tra đường dữ liệu và huấn luyện \\ \addlinespace[0.5em]
+seed-1 & 450 & 136.739 khung hình; 209 câu tiếng Anh, 241 câu tiếng Việt \\ \addlinespace[0.5em]
+\texttt{blocks\_v1\_1} & 1.769 & Khối màu; lệnh một vật và lệnh gom; dùng cho c4b \\ \addlinespace[0.5em]
+\texttt{paired\_s61\_0/1/2} & 889 & Cùng bố cục, nhiều câu lệnh chỉ đích khác nhau \\ \addlinespace[0.5em]
+\texttt{paired\_s52} & 216 & Như trên, seed cảnh 52 \\ \addlinespace[0.5em]
 Tập ghép cuối & 2.874 & \texttt{blocks\_v1\_1} và bốn tập ghép cặp, khoảng 848 nghìn khung hình \\
 \bottomrule
 \end{tabularx}

@@ -1,7 +1,7 @@
 \section{Đặc tả nhiệm vụ và kiến trúc hệ thống}
 \label{sec:specification}
 
-Hai hướng tiếp cận chỉ so được với nhau, và kết quả mô phỏng chỉ đối chiếu được với thiết bị thật, khi có chung một định nghĩa về lượt phân loại hoàn thành và về trường hợp hệ thống dừng là đúng. Định nghĩa đó được xây dựng qua ba bước: lấy một lượt phân loại làm đơn vị đánh giá, tách thông tin mà ứng dụng, bộ điều khiển và bộ chấm trao đổi với nhau, rồi gắn mỗi yêu cầu của trạm phân loại với một lý do và một tiêu chí đo.
+Hai hướng tiếp cận chỉ so được với nhau, và kết quả mô phỏng chỉ đối chiếu được với thiết bị thật, khi có chung một định nghĩa về lượt phân loại hoàn thành và về trường hợp hệ thống dừng là đúng. Định nghĩa đó được xây dựng qua ba bước: lấy một lượt phân loại làm đơn vị đánh giá, tách thông tin mà ứng dụng, bộ điều khiển và bộ chấm trao đổi với nhau, rồi gắn mỗi yêu cầu của hệ thống phân loại với một lý do và một tiêu chí đo.
 
 \subsection{Từ câu lệnh đến tiêu chí hoàn thành}
 Một lượt phân loại bắt đầu khi người vận hành nhập câu lệnh và kết thúc khi hệ thống hoàn thành thao tác hoặc trả về lý do dừng. Để thấy mỗi phần của câu lệnh ràng buộc kết quả ra sao, xét câu lệnh ``gắp khối chữ nhật màu xanh vào khay bên trái''. Nếu trong cảnh có nhiều vật màu xanh, hệ thống phải dùng thêm hình dạng để chọn vật; sau đó, cụm \emph{bên trái} xác định đích đặt trong tập khay nhìn thấy. Khi người vận hành đổi đích sang khay phải, ứng dụng phải giữ nguyên vật đã xác định và chỉ đổi vị trí đặt. Vì mỗi cụm từ có vai trò riêng, cách kiểm tra một cụm đã được dùng đúng hay chưa là so hai lệnh chỉ khác nhau ở cụm đó trên cùng một bố cục.
@@ -13,7 +13,7 @@ Với yêu cầu thiếu thông tin, hệ thống phải có căn cứ để d�
 Một lượt trong bản ghi đối chứng minh họa trường hợp này. Lệnh ``lấy khối hộp chữ nhật nhỏ màu xanh lá bỏ vào khay màu đen'' nhận trạng thái mơ hồ trước pha chuyển động; các vật vẫn ở nguyên trên bàn và lượt đạt tiêu chí từ chối. Trong tình huống đó, người vận hành có thể bổ sung một dấu hiệu phân biệt vật rồi gửi lệnh mới. Trạng thái mơ hồ được ghi tách khỏi trạng thái dừng sau khi tay máy đã tác động lên cảnh, vì hai trường hợp này có hệ quả khác nhau: trường hợp thứ nhất không làm thay đổi bàn, trường hợp thứ hai có thể đã làm thay đổi.
 
 \subsection{Thông tin trao đổi giữa các phần của ứng dụng}
-Trạm phân loại gồm một tay máy Panthera-HT, kẹp hai ngón, vùng làm việc trên bàn, các vật và khay, cùng camera tổng quan và camera cổ tay. Ảnh tổng quan cho vị trí tương đối của các vật và khay trong cùng một khung nhìn, còn ảnh cổ tay bổ sung góc nhìn gần đầu kẹp phục vụ thu dữ liệu và quan sát thao tác. Trong cấu hình đánh giá chính, chỉ ảnh tổng quan đi vào nhánh suy luận. Hai luồng ảnh được tách riêng vì quan sát robot qua camera cổ tay và dùng ảnh đó để quyết định hành động là hai chức năng khác nhau, cần hai loại bằng chứng khác nhau.
+Khu vực phân loại gồm một tay máy Panthera-HT, kẹp hai ngón, vùng làm việc trên bàn, các vật và khay, cùng camera tổng quan và camera cổ tay. Ảnh tổng quan cho vị trí tương đối của các vật và khay trong cùng một khung nhìn, còn ảnh cổ tay bổ sung góc nhìn gần đầu kẹp phục vụ thu dữ liệu và quan sát thao tác. Trong cấu hình đánh giá chính, chỉ ảnh tổng quan đi vào nhánh suy luận. Hai luồng ảnh được tách riêng vì quan sát robot qua camera cổ tay và dùng ảnh đó để quyết định hành động là hai chức năng khác nhau, cần hai loại bằng chứng khác nhau.
 
 Câu lệnh và bộ chọn dùng chung một bộ thuộc tính. Vật được mô tả bằng màu, hình dạng, kích cỡ và vị trí tương đối; khay được mô tả bằng màu, kiểu viền, độ sâu và vị trí (Mục~\ref{sec:modular-parser}). Mọi vật thuộc bộ vật gỗ đã mô hình hóa, nên một câu lệnh chỉ có thể nhắc tới những giá trị thuộc tính có trong bộ vật và bộ khay này.
 Bảng~\ref{tab:object-set} liệt kê bộ vật, bộ khay và từ điển song ngữ mà câu lệnh có thể dùng.
@@ -35,23 +35,23 @@ Từ ba mục trên, nhóm rút ra sáu yêu cầu chức năng (F1--F6) và nă
 \begin{table}[!htbp]
 \centering
 \small
-\caption{Yêu cầu chức năng (F) và phi chức năng (N) của trạm phân loại, kèm lý do và tiêu chí đo.}
+\caption{Yêu cầu chức năng (F) và phi chức năng (N) của hệ thống phân loại, kèm lý do và tiêu chí đo.}
 \label{tab:spec-requirements}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.05\linewidth}>{\raggedright\arraybackslash}p{.24\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \toprule
 \textbf{Mã} & \textbf{Yêu cầu} & \textbf{Lý do} & \textbf{Tiêu chí đo} \\
 \midrule
-F1 & Hiểu câu lệnh tiếng Việt và tiếng Anh, tách mô tả vật, khay đích và số lượng. & Người vận hành dùng cả hai ngôn ngữ; một câu có thể chỉ một vật hoặc một nhóm vật. & Tỷ lệ hoàn thành lệnh đơn theo từng ngôn ngữ (Bảng~\ref{tab:live-acceptance}); số cặp bất đồng khi diễn đạt lại cùng mục tiêu (Bảng~\ref{tab:wording-pairs}). \\
-F2 & Chọn đúng vùng vật và vùng khay từ ảnh tổng quan. & Cảnh có nhiều vật trùng một thuộc tính; sai ở bước này làm hỏng mọi bước sau. & Điểm vùng ở lần suy luận đầu: vật gần nhất thuộc tập đích trong 35~mm, tâm khay trong 45~mm (Mục~\ref{sec:protocol}). \\
-F3 & Gắp và đặt vật đích vào đúng khay mà không làm xô lệch vật khác. & Đây là kết quả mà người vận hành thực sự cần. & Mọi đỉnh của vật trong lòng khay (dung sai 2~mm), đáy vật cách đáy khay không quá 8~mm, sai khác trước và sau khoảng chờ không quá 4~mm; vật ngoài lệnh dịch không quá 15~mm. \\
-F4 & Với lệnh gom, quan sát lại sau mỗi lần thả và giữ khay đích đã chọn. & Cảnh thay đổi sau mỗi lần thả, và khay có thể trông khác khi đã chứa vật. & Toàn bộ tập đích thỏa F3; số lượt còn lại sau từng pha (Bảng~\ref{tab:live-stages}). \\
-F5 & Từ chối trước chuyển động khi không tìm thấy vật, khi lệnh mơ hồ hoặc câu nằm ngoài phạm vi. & Gắp vào một vùng gần đúng tạo thay đổi ngoài yêu cầu. & Đúng loại từ chối, không bắt đầu pha chuyển động, vật dịch không quá 2~mm; mẫu số riêng cho nhóm đối chứng âm. \\
+F1 & Hiểu câu lệnh tiếng Việt và tiếng Anh, tách mô tả vật, khay đích và số lượng. & Người vận hành dùng cả hai ngôn ngữ; một câu có thể chỉ một vật hoặc một nhóm vật. & Tỷ lệ hoàn thành lệnh đơn theo từng ngôn ngữ (Bảng~\ref{tab:live-acceptance}); số cặp bất đồng khi diễn đạt lại cùng mục tiêu (Bảng~\ref{tab:wording-pairs}). \\ \addlinespace[0.5em]
+F2 & Chọn đúng vùng vật và vùng khay từ ảnh tổng quan. & Cảnh có nhiều vật trùng một thuộc tính; sai ở bước này làm hỏng mọi bước sau. & Điểm vùng ở lần suy luận đầu: vật gần nhất thuộc tập đích trong 35~mm, tâm khay trong 45~mm (Mục~\ref{sec:protocol}). \\ \addlinespace[0.5em]
+F3 & Gắp và đặt vật đích vào đúng khay mà không làm xô lệch vật khác. & Đây là kết quả mà người vận hành thực sự cần. & Mọi đỉnh của vật trong lòng khay (dung sai 2~mm), đáy vật cách đáy khay không quá 8~mm, sai khác trước và sau khoảng chờ không quá 4~mm; vật ngoài lệnh dịch không quá 15~mm. \\ \addlinespace[0.5em]
+F4 & Với lệnh gom, quan sát lại sau mỗi lần thả và giữ khay đích đã chọn. & Cảnh thay đổi sau mỗi lần thả, và khay có thể trông khác khi đã chứa vật. & Toàn bộ tập đích thỏa F3; số lượt còn lại sau từng pha (Bảng~\ref{tab:live-stages}). \\ \addlinespace[0.5em]
+F5 & Từ chối trước chuyển động khi không tìm thấy vật, khi lệnh mơ hồ hoặc câu nằm ngoài phạm vi. & Gắp vào một vùng gần đúng tạo thay đổi ngoài yêu cầu. & Đúng loại từ chối, không bắt đầu pha chuyển động, vật dịch không quá 2~mm; mẫu số riêng cho nhóm đối chứng âm. \\ \addlinespace[0.5em]
 F6 & Ghi bản ghi theo pha cùng lý do dừng cho mọi lượt. & Tỷ lệ cuối không cho biết lỗi bắt đầu ở pha nào. & Mỗi lượt có kết quả chấm; lượt thiếu dữ liệu do sự cố hạ tầng được báo riêng cùng số lượng. \\
 \midrule
-N1 & Mọi lệnh khớp đi qua lớp an toàn trước khi tới tay máy. & Lệnh từ mô hình có thể vượt giới hạn khớp, vận tốc hoặc vùng làm việc. & Giới hạn theo hai hồ sơ trong Bảng~\ref{tab:safety-profiles}; lượt dừng an toàn được đếm và ghi lý do (Mục~\ref{sec:safety}). \\
-N2 & Phát mục tiêu khớp đều ở 15~Hz. & Cả hai hướng tiếp cận dùng cùng giao diện lệnh ở nhịp này (Mục~\ref{sec:hardware}). & Chu kỳ 66,7~ms; với hướng đầu cuối, so thời gian sinh một đoạn với thời lượng đoạn được thực thi (Mục~\ref{sec:latency}). \\
-N3 & Suy luận chạy được trên GPU 6~GB của nhóm. & Đây là GPU nhóm có sẵn để triển khai. & Bộ nhớ GPU và thời gian sinh đoạn đo trên GTX 1660 Ti (Bảng~\ref{tab:e2e-screening}). \\
-N4 & Thực nghiệm lặp lại được và tập đánh giá tách khỏi tập phát triển. & Không có tách tập thì tỷ lệ đo được không phản ánh cảnh mới. & Cảnh sinh theo seed; khóa khởi tạo của các tập được đối soát (Bảng~\ref{tab:partition-audit}). \\
+N1 & Mọi lệnh khớp đi qua lớp an toàn trước khi tới tay máy. & Lệnh từ mô hình có thể vượt giới hạn khớp, vận tốc hoặc vùng làm việc. & Giới hạn theo hai hồ sơ trong Bảng~\ref{tab:safety-profiles}; lượt dừng an toàn được đếm và ghi lý do (Mục~\ref{sec:safety}). \\ \addlinespace[0.5em]
+N2 & Phát mục tiêu khớp đều ở 15~Hz. & Cả hai hướng tiếp cận dùng cùng giao diện lệnh ở nhịp này (Mục~\ref{sec:hardware}). & Chu kỳ 66,7~ms; với hướng đầu cuối, so thời gian sinh một đoạn với thời lượng đoạn được thực thi (Mục~\ref{sec:latency}). \\ \addlinespace[0.5em]
+N3 & Suy luận chạy được trên GPU 6~GB của nhóm. & Đây là GPU nhóm có sẵn để triển khai. & Bộ nhớ GPU và thời gian sinh đoạn đo trên GTX 1660 Ti (Bảng~\ref{tab:e2e-screening}). \\ \addlinespace[0.5em]
+N4 & Thực nghiệm lặp lại được và tập đánh giá tách khỏi tập phát triển. & Không có tách tập thì tỷ lệ đo được không phản ánh cảnh mới. & Cảnh sinh theo seed; khóa khởi tạo của các tập được đối soát (Bảng~\ref{tab:partition-audit}). \\ \addlinespace[0.5em]
 N5 & Tiêu chí chấm không phụ thuộc vào môi trường chạy. & Kết quả mô phỏng và kết quả trên thiết bị thật phải đối chiếu được. & Bộ chấm dùng nguồn thông tin độc lập với ứng dụng; trên thiết bị thật áp dụng cùng định nghĩa thành công, đo ở giai đoạn sau. \\
 \bottomrule
 \end{tabularx}
