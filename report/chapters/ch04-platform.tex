@@ -9,7 +9,14 @@ Cả hướng đầu cuối lẫn hệ phân rã đều cần cùng một phần
 Các yêu cầu ở Chương~\ref{sec:specification} chỉ đạt được khi lệnh do mô hình sinh ra tới tay máy đúng quy ước và không gây va chạm. Giữa mô hình và tay máy có một chuỗi khâu: giao diện lệnh, mô hình động học, bộ lọc an toàn và giới hạn thời gian của vòng điều khiển; khâu nào cũng có thể làm lệch hoặc chặn lệnh trước khi lệnh thành chuyển động. Các phần dưới đây đi qua từng khâu theo thứ tự đó, rồi gom những phép kiểm chỉ làm được trên thiết bị thật vào phần cuối.
 
 \subsubsection{Cánh tay Panthera-HT}
-Hệ thống nhắm đến Panthera-HT, một tay máy sáu khớp quay có kẹp hai ngón. Phiên bản hệ thống hiện tại chạy trên mô hình số của tay máy trong SAPIEN, nên các đại lượng mà lượt đánh giá ghi lại đều lấy từ bộ mô phỏng: vị trí khớp, độ mở thực của kẹp và vị trí đầu kẹp tính từ động học thuận. Cách làm này cho phép phát triển toàn bộ chuỗi xử lý trước khi có phần cứng.
+Hệ thống nhắm đến Panthera-HT, một tay máy sáu khớp quay có kẹp hai ngón (Hình~\ref{fig:panthera-ht}). Phiên bản hệ thống hiện tại chạy trên mô hình số của tay máy trong SAPIEN, nên các đại lượng mà lượt đánh giá ghi lại đều lấy từ bộ mô phỏng: vị trí khớp, độ mở thực của kẹp và vị trí đầu kẹp tính từ động học thuận. Cách làm này cho phép phát triển toàn bộ chuỗi xử lý trước khi có phần cứng.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=.5\linewidth]{panthera-ht.jpg}
+\caption[Cánh tay Panthera-HT]{Cánh tay Panthera-HT sáu trục với kẹp hai ngón, ảnh do nhà sản xuất công bố. Nguồn:~\cite{hightorque2026panthera}.}
+\label{fig:panthera-ht}
+\end{figure}
 
 Tài liệu của HighTorque cung cấp SDK C++ và Python, cùng đường dẫn đến gói ROS~2 có hỗ trợ trình điều khiển, điều khiển và mô phỏng~\cite{hightorque2026panthera}. Mô hình số lấy từ nguồn này mô tả đúng cấu trúc động học và vị trí gắn camera, nên đủ cho việc phát triển thuật toán. Ngược lại, tham số quán tính, thông số kẹp và giới hạn vận hành phụ thuộc phiên bản phần cứng và firmware cụ thể; vì vậy cấu hình của phòng thí nghiệm phải được đối chiếu với thiết bị nhận được trước khi chọn giao diện phát lệnh.
 
@@ -96,7 +103,7 @@ Hệ phân rã & Suy luận một lần trước mỗi lần gắp--đặt, nằ
 \end{tabularx}
 \end{table}
 
-Với mô hình đầu cuối, suy luận nằm ngay trong vòng điều khiển: tay máy phải chờ đoạn hành động tiếp theo được sinh xong mới đi tiếp. SmolVLA sinh một đoạn 50 hành động trong 0,68--0,78~s, tức hơn mười chu kỳ điều khiển. Nếu thực thi 25 bước mỗi đoạn, đoạn kéo dài 1,67~s và khi chạy tuần tự suy luận chiếm khoảng 45\% thời gian của đoạn; nếu chỉ thực thi 10 bước (0,67~s) để quan sát lại thường xuyên hơn, tay máy phải chờ suy luận gần bằng thời gian chuyển động. Số bước thực thi mỗi đoạn vì vậy là một đánh đổi giữa tần suất cập nhật quan sát và thời gian chết của tay máy, và các cấu hình $n=25$ và $n=10$ ở Chương~\ref{sec:e2e} chính là hai điểm trên đánh đổi đó. Evo-1 cần 4,8--5,4~s mỗi đoạn, dài hơn cả thời gian thực thi trọn đoạn 50 bước, nên ngay cả khi thực thi hết đoạn tay máy vẫn phải dừng chờ; đây là một lý do mô hình này không đáp ứng được vòng điều khiển trên GPU triển khai.
+Với mô hình đầu cuối, suy luận nằm ngay trong vòng điều khiển: tay máy phải chờ đoạn hành động tiếp theo được sinh xong mới đi tiếp. SmolVLA sinh một đoạn 50 hành động trong 0,68--0,78~s, tức hơn mười chu kỳ điều khiển. Nếu thực thi 25 bước mỗi đoạn, đoạn kéo dài 1,67~s và khi chạy tuần tự suy luận chiếm khoảng 45\% thời gian của đoạn; nếu chỉ thực thi 10 bước (0,67~s) để quan sát lại thường xuyên hơn, tay máy phải chờ suy luận gần bằng thời gian chuyển động. Số bước thực thi mỗi đoạn vì vậy là một đánh đổi giữa tần suất cập nhật quan sát và thời gian chết của tay máy, và các cấu hình $k=25$ và $k=10$ ở Chương~\ref{sec:e2e} chính là hai điểm trên đánh đổi đó. Evo-1 cần 4,8--5,4~s mỗi đoạn, dài hơn cả thời gian thực thi trọn đoạn 50 bước, nên ngay cả khi thực thi hết đoạn tay máy vẫn phải dừng chờ; đây là một lý do mô hình này không đáp ứng được vòng điều khiển trên GPU triển khai.
 
 Hệ phân rã có cấu trúc thời gian khác hẳn. Suy luận chỉ chạy một lần trước mỗi lần gắp--đặt, sau đó bộ thực thi phát chuỗi mục tiêu khớp đã lập, nên độ trễ suy luận không nằm trong vòng 15~Hz; vòng này chỉ gồm bộ lọc an toàn và việc phát mục tiêu khớp. Đo trên CPU, một yêu cầu suy luận của hệ phân rã mất trung vị 1,28~s, phần lớn ở bộ mã hóa SmolVLA, trong khi phần chuyển động của một lượt kéo dài trung vị 20~s (Bảng~\ref{tab:modular-latency}). Nhờ vậy hệ phân rã chịu được bộ suy luận chậm hơn, đổi lại nó không phản ứng được với thay đổi của cảnh trong khi đang thực hiện một lần gắp. Thành phần còn thiếu trong ngân sách là độ trễ trên thiết bị thật, gồm đường USB--CAN FD và trình điều khiển.
 
@@ -134,27 +141,7 @@ Lệnh gửi tới tay máy ở Mục~\ref{sec:hardware} được tính trong h�
 \subsubsection{Hệ camera và hiệu chuẩn}
 Hệ thống dùng hai camera với hai vai trò khác nhau. Camera tổng quan đặt cố định, bao quát bàn và khay, và cung cấp ảnh RGB $320\times240$; đây là ảnh duy nhất mà hệ phân rã dùng để chọn vùng và quy đổi tọa độ trong phép đánh giá. Camera cổ tay đi theo đầu kẹp và quan sát gần vùng tiếp xúc; luồng này được ghi trong dữ liệu quỹ đạo và là một phần quan sát của mô hình đầu cuối (Chương~\ref{sec:e2e}), còn trong hệ phân rã nó chỉ phục vụ theo dõi đầu kẹp. Nhóm chọn độ phân giải thấp $320\times240$ vì đây là kích thước đầu vào của cấu hình suy luận đã đánh giá; dữ liệu huấn luyện cũng được ghi ở đúng kích thước này, nên ảnh khi triển khai được co giãn đúng như lúc huấn luyện.
 
-Trong mô phỏng, nội tại và ngoại tại của camera được biết chính xác từ cấu hình cảnh. Trên thiết bị thật, các tham số này phải được ước lượng, và sai số của chúng đi thẳng vào tọa độ gắp. Ngoài tham số hình học, phương pháp chọn vùng của hệ phân rã còn dựa vào một ảnh tham chiếu bàn có khay nhưng chưa có vật (Chương~\ref{sec:modular}). Trong mô phỏng, ảnh này được chụp lại ở mỗi cảnh bằng cách tạm đưa các vật ra ngoài khung hình; trên thiết bị thật, ảnh nền gắn với một bố trí camera và một điều kiện sáng cụ thể, nên phải được ghi lại cho từng bố trí và từng điều kiện sáng sử dụng. Bảng~\ref{tab:calibration-record} liệt kê các mục của biên bản hiệu chuẩn và lý do ghi từng mục. Khi thay giá đỡ camera hoặc vùng cắt ảnh, ma trận chiếu và ảnh tham chiếu đều phải cập nhật trước khi thử tiếp; nếu không, hệ thống sẽ so ảnh mới với tham số của một bố trí đã không còn tồn tại.
-
-\begin{table}[!htbp]
-\centering
-\caption{Nội dung biên bản hiệu chuẩn camera và lý do ghi.}
-\label{tab:calibration-record}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.30\linewidth}>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Mục ghi} & \textbf{Lý do} \\
-\midrule
-Mã camera, độ phân giải gốc, chế độ vận hành & Xác định bộ tham số nào áp dụng cho luồng ảnh nào \\ \addlinespace[0.5em]
-Vùng cắt ảnh & Cắt và đổi kích thước làm thay đổi nội tại tương ứng \\ \addlinespace[0.5em]
-Độ méo & Cần cho bước hiệu chỉnh méo trước khi quy chiếu \\ \addlinespace[0.5em]
-Phơi sáng, cân bằng trắng & Ảnh hưởng tới phép so với ảnh tham chiếu bàn trống \\ \addlinespace[0.5em]
-Dấu thời gian từng luồng & Ghép ảnh cổ tay với trạng thái khớp khi tay máy chuyển động \\ \addlinespace[0.5em]
-Sai số chiếu lại & Độ khớp của mô hình camera trên ảnh bảng hiệu chuẩn \\ \addlinespace[0.5em]
-Sai số tại điểm kiểm tra độc lập (tâm và cạnh) & Độ lệch tọa độ tại vùng thao tác \\ \addlinespace[0.5em]
-Ảnh tham chiếu bàn có khay & Dùng cho bước đề xuất vùng; gắn với bố trí camera và ánh sáng \\
-\bottomrule
-\end{tabularx}
-\end{table}
+Trong mô phỏng, nội tại và ngoại tại của camera được biết chính xác từ cấu hình cảnh. Trên thiết bị thật, các tham số này phải được ước lượng, và sai số của chúng đi thẳng vào tọa độ gắp. Ngoài tham số hình học, phương pháp chọn vùng của hệ phân rã còn dựa vào một ảnh tham chiếu bàn có khay nhưng chưa có vật (Chương~\ref{sec:modular}). Trong mô phỏng, ảnh này được chụp lại ở mỗi cảnh bằng cách tạm đưa các vật ra ngoài khung hình; trên thiết bị thật, ảnh nền gắn với một bố trí camera và một điều kiện sáng cụ thể, nên phải được ghi lại cho từng bố trí và từng điều kiện sáng sử dụng. Biên bản hiệu chuẩn vì vậy ghi mã camera, độ phân giải và vùng cắt ảnh, hệ số méo, phơi sáng và cân bằng trắng, dấu thời gian của từng luồng, sai số chiếu lại, sai số tại các điểm kiểm tra độc lập ở tâm và cạnh vùng thao tác, cùng ảnh tham chiếu bàn có khay. Khi thay giá đỡ camera hoặc vùng cắt ảnh, ma trận chiếu và ảnh tham chiếu đều phải cập nhật trước khi thử tiếp; nếu không, hệ thống sẽ so ảnh mới với tham số của một bố trí đã không còn tồn tại.
 
 \subsubsection{Từ tọa độ ảnh đến tọa độ tác vụ}
 Một điểm ảnh tự nó chỉ xác định một hướng nhìn, không xác định một điểm trong không gian. Với điểm ảnh đồng nhất $\tilde u$ và ma trận nội tại $K$, véc-tơ $K^{-1}\tilde u$ biểu diễn tia đó trong hệ camera. Dùng tâm camera $C$ và phép quay $R$ từ camera sang hệ bàn, tia được viết $\mathbf{x}(s)=C+sRK^{-1}\tilde u$. Để chọn một điểm trên tia, hệ thống cần thêm một giả định: vật nằm trên mặt phẳng tác vụ $n^\mathsf{T}\mathbf{x}=d$. Giao điểm khi đó có tham số
@@ -178,26 +165,10 @@ trong đó $B$ là hệ đế, $E$ là hệ đầu công tác và $C_\mathrm{w}$
 
 Trên thiết bị thật, nhóm sẽ thu ảnh bảng hiệu chuẩn để đo nội tại, đo biến đổi từ camera sang hệ đế, rồi báo hai loại sai số có trong biên bản hiệu chuẩn: sai số chiếu lại cho biết mô hình camera khớp với chính các ảnh đã dùng để ước lượng nó, còn sai số tại các điểm kiểm tra độc lập, đặt ở cả tâm lẫn cạnh vùng làm việc, cho biết tọa độ suy ra lệch bao nhiêu ở nơi tay máy thực sự thao tác. Mỗi ảnh gắn với dấu thời gian, độ phân giải gốc và mã hiệu chuẩn, vì ảnh $320\times240$ đưa vào mô hình là kết quả của phép cắt và đổi kích thước từ ảnh gốc và nội tại phải được cập nhật theo đúng phép biến đổi đó. Ảnh hiện tại và ảnh tham chiếu bàn trống đi qua cùng một chuỗi hiệu chỉnh méo, cắt, đổi kích thước hoặc quy chiếu mặt phẳng; trước khi bật suy luận, các mốc bàn được chiếu lại vào ảnh đã xử lý để xác nhận ảnh và bộ tham số dùng chung một hệ tọa độ pixel. Cuối cùng, hai phép kiểm tại bàn tách hai nguyên nhân của một lượt gắp hỏng: phép kiểm ảnh giữ nguyên vật và bố cục rồi đổi điều kiện sáng, phơi sáng hoặc cân bằng trắng; phép kiểm hình học đặt vật chuẩn ở các điểm đã đo và so sai số quy đổi trong hệ bàn mà không qua bộ nhận diện. Nếu vùng được chọn đúng mà tọa độ lệch, nguyên nhân nằm ở ngoại tại, độ méo hoặc giả định chiều cao; nếu hình học ổn định mà bộ nhận diện mất vật khi phơi sáng thay đổi, cần xem lại thiết lập thu ảnh, ảnh tham chiếu bàn trống và bộ phân loại thuộc tính.
 
-Để phục vụ ngay các bước đo kiểm trên khi camera thật được lắp đặt, nhóm thực hiện đã viết sẵn mô-đun \texttt{src/\allowbreak{}vla\_\allowbreak{}robot\_\allowbreak{}sorting/\allowbreak{}calibration/\allowbreak{}camera\_\allowbreak{}calibration.py}. Mô-đun này cài đặt hàm ước lượng nội tại bằng phương pháp Zhang qua \texttt{cv2.calibrateCamera} (\texttt{calibrate\_\allowbreak{}intrinsics\_\allowbreak{}zhang}), phép cập nhật nội tại sau cắt và đổi kích thước ảnh (\texttt{scale\_\allowbreak{}for\_\allowbreak{}crop\_\allowbreak{}resize}), phép chiếu tia nhìn xuống mặt phẳng tác vụ và đo sai số tại các điểm kiểm tra độc lập (\texttt{evaluate\_\allowbreak{}independent\_\allowbreak{}checkpoints}), phép tính tư thế camera cổ tay $T_{B\leftarrow C_\mathrm{w}}(t)$ trên chuỗi URDF của Panthera-HT kết hợp kiểm tra độ lệch dấu thời gian ảnh--khớp (\texttt{match\_\allowbreak{}frame\_\allowbreak{}to\_\allowbreak{}joint\_\allowbreak{}state}), cùng lớp bọc thu ảnh đặt \texttt{CAP\_\allowbreak{}PROP\_\allowbreak{}BUFFERSIZE=1} (\texttt{CameraCaptureStream}) và cấu trúc lưu biên bản \texttt{CalibrationRecord} khớp với Bảng~\ref{tab:calibration-record}. Các thành phần này mới được kiểm thử đơn vị trên ảnh bàn cờ tổng hợp, điểm kiểm tra mô phỏng và luồng khung hình giả lập; chưa có lần chạy nào với camera thật.
+Để phục vụ ngay các bước đo kiểm trên khi camera thật được lắp đặt, nhóm thực hiện đã viết sẵn mô-đun \texttt{src/\allowbreak{}vla\_\allowbreak{}robot\_\allowbreak{}sorting/\allowbreak{}calibration/\allowbreak{}camera\_\allowbreak{}calibration.py}. Mô-đun này cài đặt hàm ước lượng nội tại bằng phương pháp Zhang qua \texttt{cv2.calibrateCamera} (\texttt{calibrate\_\allowbreak{}intrinsics\_\allowbreak{}zhang}), phép cập nhật nội tại sau cắt và đổi kích thước ảnh (\texttt{scale\_\allowbreak{}for\_\allowbreak{}crop\_\allowbreak{}resize}), phép chiếu tia nhìn xuống mặt phẳng tác vụ và đo sai số tại các điểm kiểm tra độc lập (\texttt{evaluate\_\allowbreak{}independent\_\allowbreak{}checkpoints}), phép tính tư thế camera cổ tay $T_{B\leftarrow C_\mathrm{w}}(t)$ trên chuỗi URDF của Panthera-HT kết hợp kiểm tra độ lệch dấu thời gian ảnh--khớp (\texttt{match\_\allowbreak{}frame\_\allowbreak{}to\_\allowbreak{}joint\_\allowbreak{}state}), cùng lớp bọc thu ảnh đặt \texttt{CAP\_\allowbreak{}PROP\_\allowbreak{}BUFFERSIZE=1} (\texttt{CameraCaptureStream}) và cấu trúc lưu biên bản \texttt{CalibrationRecord} chứa các mục của biên bản nêu trên. Các thành phần này mới được kiểm thử đơn vị trên ảnh bàn cờ tổng hợp, điểm kiểm tra mô phỏng và luồng khung hình giả lập; chưa có lần chạy nào với camera thật.
 
 \subsubsection{Các cấu hình dùng để khảo sát sai lệch camera}
-Vì mọi phép quy đổi ở trên phụ thuộc vào tư thế camera, bộ đánh giá mở rộng có một nhóm cảnh trong đó camera tổng quan bị dịch khỏi vị trí danh định. Cảnh giữ nguyên cách bố trí của kịch bản và chỉ thay tư thế camera theo tham số của cảnh. Hai chế độ suy luận nhận cùng ảnh nhưng khác nhau ở phép quy đổi tọa độ: một chế độ tiếp tục dùng hiệu chuẩn danh định, như một hệ thống không biết camera đã bị xê dịch; chế độ còn lại dùng tham số của tư thế camera đã dịch, như một hệ thống vừa được hiệu chuẩn lại. Ở chế độ thứ hai, thông số ngoại tại được lấy trực tiếp từ thiết lập mô phỏng, tức là một phép hiệu chuẩn không có sai số. Trên thiết bị, các thông số này phải được ước lượng và kiểm tra bằng phép đo, nên chế độ thứ hai mô tả trường hợp thuận lợi nhất của việc hiệu chuẩn lại, khi sai số ước lượng bằng không. Bảng~\ref{tab:camera-variations} phân biệt các loại thay đổi mà nhóm cảnh này và các phép kiểm tại bàn nhắm tới.
-
-\begin{table}[!htbp]
-\centering
-\caption{Phân biệt các thay đổi hình học và ảnh khi khảo sát camera.}
-\label{tab:camera-variations}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.26\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
-\toprule
-Biến thiên & Tác động trực tiếp & Phép kiểm phù hợp \\
-\midrule
-Dịch chuyển hoặc đổi hướng camera & Đổi hình chiếu của vật và quan hệ camera với bàn & So sai số tại các điểm có tọa độ bàn đã đo \\ \addlinespace[0.5em]
-Cắt và thay kích thước ảnh & Đổi tọa độ pixel và tham số chiếu tương ứng & Chiếu cùng điểm ra ảnh trước và sau tiền xử lý \\ \addlinespace[0.5em]
-Lấy nét, phơi sáng và cân bằng trắng & Đổi độ sắc nét, độ sáng hoặc màu của vùng ứng viên & Giữ bố cục và đo kết quả chọn vùng qua nhiều ảnh \\ \addlinespace[0.5em]
-Lệch thời gian giữa ảnh cổ tay và khớp & Đổi tư thế camera suy ra từ động học & Đối chiếu dấu thời gian và độ lệch khi tay máy đứng yên, chuyển động \\
-\bottomrule
-\end{tabularx}
-\end{table}
+Vì mọi phép quy đổi ở trên phụ thuộc vào tư thế camera, bộ đánh giá mở rộng có một nhóm cảnh trong đó camera tổng quan bị dịch khỏi vị trí danh định. Cảnh giữ nguyên cách bố trí của kịch bản và chỉ thay tư thế camera theo tham số của cảnh. Hai chế độ suy luận nhận cùng ảnh nhưng khác nhau ở phép quy đổi tọa độ: một chế độ tiếp tục dùng hiệu chuẩn danh định, như một hệ thống không biết camera đã bị xê dịch; chế độ còn lại dùng tham số của tư thế camera đã dịch, như một hệ thống vừa được hiệu chuẩn lại. Ở chế độ thứ hai, thông số ngoại tại được lấy trực tiếp từ thiết lập mô phỏng, tức là một phép hiệu chuẩn không có sai số. Trên thiết bị, các thông số này phải được ước lượng và kiểm tra bằng phép đo, nên chế độ thứ hai mô tả trường hợp thuận lợi nhất của việc hiệu chuẩn lại, khi sai số ước lượng bằng không. Nhóm cảnh này chỉ thay đổi hình học: dịch hoặc xoay camera làm đổi hình chiếu của vật và được kiểm bằng sai số tại các điểm có tọa độ bàn đã đo. Các thay đổi khác cần phép kiểm riêng khi có thiết bị: cắt và thay kích thước ảnh được kiểm bằng cách chiếu cùng một điểm ra ảnh trước và sau tiền xử lý; lấy nét, phơi sáng và cân bằng trắng được kiểm bằng cách giữ bố cục và đo kết quả chọn vùng qua nhiều ảnh; lệch thời gian giữa ảnh cổ tay và trạng thái khớp được kiểm bằng dấu thời gian khi tay máy đứng yên và khi chuyển động.
 
 Có hai cách xử lý một camera đã bị dịch, và chúng không tương đương. Cách thứ nhất cập nhật ngoại tại: hệ thống giải lại hướng và gốc của tia ứng với từng pixel trong ảnh đang dùng, nên phép chiếu đúng cho mọi điểm miễn là mặt phẳng tác vụ đúng. Cách thứ hai dùng phép biến đổi phối cảnh của mặt phẳng để ánh xạ ảnh về ảnh tham chiếu; các pixel gần mặt bàn được đưa về đúng chỗ, nhưng mặt trên của một vật có chiều cao đáng kể nằm ngoài mặt phẳng dùng để tính phép biến đổi nên vẫn có thể còn sai lệch. Vì vậy, khi trình bày kết quả, phần đánh giá phải nêu rõ chế độ nào đã được dùng. Ngoài ra, kết quả tốt trên cảnh lệch camera khi đã cập nhật tham số hình học chỉ chứng tỏ phép quy đổi xử lý được thay đổi tư thế camera; nó không chứng tỏ hệ thống bất biến trước thay đổi quang học hay méo ảnh, là những yếu tố mà nhóm cảnh này không thay đổi.
 
@@ -231,24 +202,7 @@ Kiểm tra bổ sung & 12 & -- & Nạp từ tệp riêng, ngoài 161 mẫu; chư
 \end{table}
 
 
-\begin{table}[!htbp]
-\centering
-\caption{Vai trò của các tập và đối soát khóa khởi tạo.}
-\label{tab:partition-audit}
-\begin{tabularx}{\linewidth}{@{}p{.28\linewidth}rX@{}}
-\toprule
-Tập & Bố cục có khóa & Vai trò và mức giao nhau theo khóa \\
-\midrule
-Phát triển (nhánh dự đoán tư thế) & 39 & Khớp và chọn mô hình trong quá trình học. Không trùng khóa với tập giữ riêng. \\
-Giữ riêng (nhánh dự đoán tư thế) & 42 & Đánh giá tư thế trên ảnh. Không trùng khóa với tập phát triển. \\
-Lượt trước thích nghi RGB & 162 & 98 bố cục để khớp bộ thuộc tính, 56 để chọn trọng số và 8 lượt loại khỏi nhánh khớp do cấu hình hiệu chuẩn. Không trùng khóa với bộ nghiệm thu. \\
-Nghiệm thu mô phỏng & 162 & Chấm toàn trình bằng cấu hình RGB đã cố định trước. \\
-Đối chứng RGB & 30 & Chạy cấu hình gốc trên 30 khóa lấy từ bộ nghiệm thu. \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-Vì mọi kết luận về khả năng tổng quát hóa đều dựa trên giả định tập đánh giá chưa được dùng khi phát triển, nhóm đối soát giả định này bằng khóa thay vì chỉ dựa vào quy trình chia. Mã bố cục trong dữ liệu của nhánh dự đoán tư thế và mã khởi tạo của các lượt đánh giá đều mang số seed, nên có thể so trực tiếp. Bảng~\ref{tab:partition-audit} tổng hợp phép đối chiếu khóa số đã lưu: hai tập của nhánh dự đoán tư thế không trùng khóa với nhau, và cũng không trùng khóa số với 162 lượt trước thích nghi, 162 lượt nghiệm thu và 30 cặp RGB. Phép kiểm này có giới hạn: nó phát hiện được lượt dùng lại cùng định danh, nhưng một cảnh tương đương được dựng dưới khóa khác vẫn có thể lọt qua. Phạm vi của tập dùng để chọn cấu hình RGB được nêu riêng ở phần kết quả RGB.
+Vì mọi kết luận về khả năng tổng quát hóa đều dựa trên giả định tập đánh giá chưa được dùng khi phát triển, nhóm đối soát giả định này bằng khóa thay vì chỉ dựa vào quy trình chia. Mã bố cục trong dữ liệu của nhánh dự đoán tư thế và mã khởi tạo của các lượt đánh giá đều mang số seed, nên có thể so trực tiếp. Tập phát triển của nhánh dự đoán tư thế có 39 bố cục và tập giữ riêng có 42 bố cục. Phép đối chiếu khóa số đã lưu cho thấy hai tập này không trùng khóa với nhau, và cũng không trùng khóa số với 162 lượt trước thích nghi, 162 lượt nghiệm thu và 30 cặp RGB. Phép kiểm này có giới hạn: nó phát hiện được lượt dùng lại cùng định danh, nhưng một cảnh tương đương được dựng dưới khóa khác vẫn có thể lọt qua. Phạm vi của tập dùng để chọn cấu hình RGB được nêu riêng ở phần kết quả RGB.
 
 \subsubsection{Dữ liệu quan sát, mục tiêu huấn luyện và dữ liệu chấm}
 Bộ mô phỏng biết đáp án của mọi lượt, nên rủi ro lớn nhất khi thu dữ liệu là để đáp án lọt vào đầu vào của mô hình. Nhóm tránh rủi ro này bằng cách phân định vai trò của từng loại dữ liệu ngay khi tạo mẫu. Ảnh tổng quan và câu lệnh là đầu vào quan sát. Tư thế lấy từ lần thao tác tham chiếu là mục tiêu để học. Danh tính vật đích và trạng thái cuối của môi trường chỉ phục vụ tạo nhãn hoặc chấm kết quả. Khi triển khai, ứng dụng phải tự chọn ứng viên từ ảnh và chỉ dẫn. Như vậy, trạng thái mô phỏng được dùng để tạo nhãn lúc thu dữ liệu nhưng không bao giờ được cấp cho ứng dụng trong phiên kiểm thử. Mô hình không có cách nào đọc trạng thái của bộ mô phỏng, nên tỷ lệ thành công đo được phản ánh khả năng suy ra đích từ ảnh.

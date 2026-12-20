@@ -1,14 +1,17 @@
 \section{Giới thiệu và đặt vấn đề}
 \label{sec:introduction}
 
-\subsection{Bối cảnh}
-Trong vài năm gần đây, cánh tay robot xuất hiện ngày càng nhiều trong nhà máy, kho hàng và phòng thí nghiệm, đảm nhận những công việc lặp đi lặp lại như gắp, xếp và phân loại vật thể. Phần lớn các hệ thống này vẫn được lập trình theo cách truyền thống: kỹ sư xác định trước loại vật thể, vị trí đặt và quỹ đạo gắp cho từng trường hợp. Cách làm này hiệu quả khi sản phẩm ít thay đổi, nhưng kém linh hoạt khi vật thể cần xử lý đa dạng về màu sắc, hình dạng, kích cỡ và yêu cầu phân loại thay đổi thường xuyên, chẳng hạn lúc cần gom mọi vật thể màu vàng vào một khay, lúc khác lại cần tách riêng một loại vật thể sang khay bên cạnh. Mỗi lần như vậy, chương trình phải được sửa và kiểm tra lại từ đầu.
+Chương này trình bày bối cảnh và lý do thực hiện đề tài, phát biểu bài toán dưới dạng đầu vào và đầu ra cụ thể, nêu mục tiêu và các câu hỏi nghiên cứu của giai đoạn này, xác định phạm vi cùng các giả định, rồi tách phần nhóm kế thừa khỏi phần nhóm tự thực hiện. Cuối chương là bố cục của toàn bộ báo cáo.
 
-Sự phát triển nhanh của trí tuệ nhân tạo, đặc biệt là các mô hình ngôn ngữ lớn và mô hình thị giác, mở ra một cách điều khiển robot khác: người vận hành chỉ cần mô tả yêu cầu bằng một câu thông thường, chẳng hạn ``đặt khối màu xanh vào khay bên trái'', thay vì viết lại mã điều khiển. Để thực hiện được câu lệnh đó, robot phải kết nối ba nguồn thông tin: câu lệnh yêu cầu gì, camera nhìn thấy gì và tay máy có thể chuyển động ra sao. Mô hình thị giác--ngôn ngữ--hành động (\emph{Vision-Language-Action}, VLA) gộp cả ba vào một mô hình: mô hình nhận ảnh từ camera cùng câu chỉ dẫn rồi sinh ra lệnh điều khiển robot~\cite{ma2024survey,sapkota2025vla}. Các mô hình như RT-2 và OpenVLA kế thừa phần thị giác và ngôn ngữ từ những mô hình đã được huấn luyện trên lượng dữ liệu rất lớn~\cite{brohan2023rt2,kim2024openvla}, nên được kỳ vọng có thể hiểu các mô tả về màu sắc, hình dạng và vị trí mà không cần viết luật riêng cho từng trường hợp.
+\subsection{Bối cảnh và tính cấp thiết}
+\label{sec:intro-context}
+Robot công nghiệp đã trở thành thiết bị phổ biến trong sản xuất. Theo thống kê World Robotics 2026 của Liên đoàn Robot Quốc tế (IFR), số robot công nghiệp đang vận hành trên thế giới đạt khoảng 5 triệu chiếc vào năm 2025, tăng 9\% so với năm trước, và riêng năm 2025 có hơn 600 nghìn robot được lắp đặt mới~\cite{ifr2026wr}. Phần lớn số robot này vẫn được lập trình theo cách truyền thống: kỹ sư xác định trước loại vật thể, vị trí đặt và quỹ đạo gắp cho từng trường hợp. Cách làm này hiệu quả khi sản phẩm ít thay đổi, nhưng kém linh hoạt khi vật thể đa dạng về màu sắc, hình dạng, kích cỡ và yêu cầu phân loại thay đổi thường xuyên, chẳng hạn lúc cần gom mọi vật thể màu vàng vào một khay, lúc khác lại cần tách riêng một loại vật thể sang khay bên cạnh. Mỗi lần như vậy, chương trình phải được sửa và kiểm tra lại từ đầu.
 
-Tuy nhiên, để đưa VLA vào một hệ thống phân loại thực tế, vẫn còn ba khó khăn cần giải quyết. Thứ nhất là chọn đúng vật thể theo câu lệnh. Gắp được một vật thể khác với gắp đúng vật thể được nêu tên: mô hình có thể học thuần thục động tác gắp từ dữ liệu minh họa nhưng vẫn chọn vật thể không theo câu lệnh, và tỷ lệ hoàn thành chung không cho biết lỗi nằm ở khâu nào. Với những lệnh cần gắp nhiều lần, việc chọn vật thể còn phải lặp lại trên mặt bàn vừa bị chính tay máy làm thay đổi. Thứ hai là giới hạn về dữ liệu và tài nguyên tính toán. Các VLA mã nguồn mở phổ biến có hàng tỷ tham số, như OpenVLA với 7 tỷ tham số~\cite{kim2024openvla}, trong khi nhóm chỉ có một GPU 6~GB và phải tự tạo dữ liệu minh họa. Thứ ba là việc thích nghi với một tay máy mới. Dù các bộ dữ liệu lớn như Open X-Embodiment đã tập hợp quỹ đạo từ nhiều loại robot~\cite{oxe2023}, một tay máy chưa có trong dữ liệu tiền huấn luyện vẫn có hệ tọa độ, kích thước và quy ước hành động riêng, nên mô hình phải được tinh chỉnh lại trên dữ liệu của chính tay máy đó.
+Sự phát triển nhanh của các mô hình ngôn ngữ lớn và mô hình thị giác mở ra một cách điều khiển robot khác: người vận hành chỉ cần mô tả yêu cầu bằng một câu thông thường, chẳng hạn ``đặt khối màu xanh vào khay bên trái'', thay vì viết lại mã điều khiển. Để thực hiện được câu lệnh đó, robot phải kết nối ba nguồn thông tin: câu lệnh yêu cầu gì, camera nhìn thấy gì và tay máy có thể chuyển động ra sao. Mô hình thị giác--ngôn ngữ--hành động (\emph{Vision-Language-Action}, VLA) gộp cả ba vào một mô hình: mô hình nhận ảnh từ camera cùng câu chỉ dẫn rồi sinh ra lệnh điều khiển robot~\cite{ma2024survey,sapkota2025vla}. Các mô hình như RT-2 và OpenVLA kế thừa phần thị giác và ngôn ngữ từ những mô hình đã được huấn luyện trên lượng dữ liệu rất lớn~\cite{brohan2023rt2,kim2024openvla}, nên được kỳ vọng hiểu được các mô tả về màu sắc, hình dạng và vị trí mà không cần viết luật riêng cho từng trường hợp. Chương~\ref{sec:background} giải thích VLA là gì, gồm những thành phần nào, và đặt kiến trúc của một ứng dụng phân loại truyền thống cạnh kiến trúc của ứng dụng dựa trên VLA (Hình~\ref{fig:traditional-vs-vla}).
 
-Đồ án này khảo sát ba khó khăn trên với Panthera-HT, cánh tay robot sáu bậc tự do có kẹp hai ngón~\cite{hightorque2026panthera}, nhận câu lệnh bằng tiếng Việt và tiếng Anh. Trong phạm vi học phần, do chưa đủ điều kiện thử nghiệm trên tay máy thật, toàn bộ số liệu định lượng về thao tác được đo trên bản sao số (digital twin) của Panthera-HT dựng trong RoboTwin/SAPIEN~\cite{chen2025robotwin}. Song song đó, nhóm đã chuẩn bị sẵn mã điều khiển tay máy qua ROS~2 và công cụ hiệu chuẩn camera; các phần này mới được kiểm thử đơn vị, chưa chạy trên thiết bị thật. Vì vậy, báo cáo không đưa ra kết luận định lượng nào cho tay máy thật, mà trình bày phần chuyển giao sang robot thật dưới dạng kế hoạch triển khai và quy trình kiểm chứng ở chương cuối.
+Tuy nhiên, để đưa VLA vào một hệ thống phân loại cụ thể, vẫn còn ba khó khăn. Thứ nhất là chọn đúng vật thể theo câu lệnh. Gắp được một vật thể khác với gắp đúng vật thể được nêu tên: mô hình có thể học thuần thục động tác gắp từ dữ liệu minh họa nhưng vẫn chọn vật thể không theo câu lệnh, và tỷ lệ hoàn thành chung không cho biết lỗi nằm ở khâu nào. Với những lệnh cần gắp nhiều lần, việc chọn vật thể còn phải lặp lại trên mặt bàn vừa bị chính tay máy làm thay đổi. Thứ hai là giới hạn về dữ liệu và tài nguyên tính toán. Các VLA mã nguồn mở phổ biến có hàng tỷ tham số, như OpenVLA với 7 tỷ tham số~\cite{kim2024openvla}, trong khi nhóm chỉ có một GPU 6~GB và phải tự tạo dữ liệu minh họa. Thứ ba là việc thích nghi với một tay máy mới. Dù các bộ dữ liệu lớn như Open X-Embodiment đã tập hợp quỹ đạo từ nhiều loại robot~\cite{oxe2023}, một tay máy chưa có trong dữ liệu tiền huấn luyện vẫn có hệ tọa độ, kích thước và quy ước hành động riêng, nên mô hình phải được tinh chỉnh lại trên dữ liệu của chính tay máy đó.
+
+Đồ án khảo sát ba khó khăn trên với Panthera-HT, cánh tay robot sáu bậc tự do có kẹp hai ngón~\cite{hightorque2026panthera}, nhận câu lệnh bằng tiếng Việt và tiếng Anh. Vì chưa đủ điều kiện thử nghiệm trên tay máy thật trong phạm vi học phần, toàn bộ số liệu định lượng về thao tác được đo trên bản sao số (digital twin) của Panthera-HT dựng trong RoboTwin/SAPIEN~\cite{chen2025robotwin}. Song song đó, nhóm đã chuẩn bị mã điều khiển tay máy qua ROS~2 và công cụ hiệu chuẩn camera; các phần này đã qua kiểm thử đơn vị nhưng chưa chạy trên thiết bị. Báo cáo vì vậy không đưa ra kết luận định lượng nào cho tay máy thật; phần chuyển sang robot thật được trình bày như kế hoạch và quy trình kiểm chứng ở chương cuối.
 
 \begin{figure}[!htbp]
 \centering
@@ -17,8 +20,25 @@ Tuy nhiên, để đưa VLA vào một hệ thống phân loại thực tế, v�
 \label{fig:introduction-workspace}
 \end{figure}
 
-\subsection{Bài toán kỹ thuật}
-Khu vực phân loại gồm mặt bàn, các vật thể rời, các khay, cánh tay Panthera-HT, kẹp hai ngón và hai camera. Người vận hành nhập chỉ dẫn bằng văn bản. Ứng dụng dùng camera tổng quan để quan sát quan hệ giữa vật và khay, chuyển kết quả suy luận tới bộ điều khiển và chụp lại ảnh khi cần thực hiện bước tiếp theo. Hình~\ref{fig:introduction-workspace} là một cảnh mà ứng dụng nhận từ camera tổng quan; vì các khay và các vật nằm trong cùng một ảnh, hệ thống có thể xác định cả vật cần gắp lẫn đích đặt từ một lần quan sát.
+\subsection{Phát biểu bài toán và mục tiêu đề tài}
+\label{sec:intro-problem}
+Khu vực phân loại gồm mặt bàn, các vật thể rời, các khay, cánh tay Panthera-HT, kẹp hai ngón và hai camera (Hình~\ref{fig:introduction-workspace}). Người vận hành nhập chỉ dẫn bằng văn bản; hệ thống quan sát mặt bàn, quyết định có thực hiện được chỉ dẫn hay không, rồi điều khiển tay máy. Trong báo cáo, một \emph{lượt phân loại} (gọi tắt là lượt) là một lần chạy từ lúc hệ thống nhận câu lệnh đến khi dừng. Bài toán của một lượt được phát biểu như sau.
+
+\paragraph*{Đầu vào.}
+\begin{itemize}
+\item Ảnh RGB $320\times240$ từ camera tổng quan cố định, cho thấy toàn bộ vật thể và khay trên bàn.
+\item Ảnh RGB $320\times240$ từ camera gắn ở cổ tay, đi theo đầu kẹp (Hình~\ref{fig:intro-camera-pair}).
+\item Câu lệnh $\ell$ bằng tiếng Việt hoặc tiếng Anh, mô tả vật thể theo màu, hình dạng, kích cỡ hoặc vị trí, và mô tả khay đích; câu lệnh có thể chỉ một vật hoặc yêu cầu gom một nhóm vật.
+\item Trạng thái tay máy: sáu góc khớp $\mathbf q\in\mathbb R^6$ và độ mở kẹp.
+\end{itemize}
+
+\paragraph*{Đầu ra.} Một trong hai kết quả sau.
+\begin{itemize}
+\item Một chuỗi thao tác gắp--đặt đưa tập vật $S_\ell$ mà câu lệnh chỉ định vào khay đích $b_\ell$, với các vật ngoài yêu cầu giữ nguyên vị trí trong dung sai.
+\item Một phản hồi từ chối kèm lý do (không tìm thấy vật, câu lệnh mơ hồ, câu nằm ngoài phạm vi hỗ trợ), phát ra trước khi tay máy chuyển động.
+\end{itemize}
+
+Cặp $(S_\ell,b_\ell)$ là cách biểu diễn yêu cầu của một câu lệnh. Với lệnh một vật, $S_\ell$ có đúng một phần tử khi vật được xác định duy nhất; với lệnh gom, ứng dụng lặp việc chọn và chuyển từng phần tử cho tới khi không còn vật phù hợp. Một lượt chỉ đạt khi toàn bộ $S_\ell$ nằm trong $b_\ell$ và các vật khác không bị xô lệch; bộ chấm xác định $S_\ell$ từ trạng thái mô phỏng, độc lập với dự đoán của ứng dụng. Cách chấm xét trọn chuỗi từ câu lệnh đến trạng thái cuối của vật được gọi là \emph{đánh giá toàn trình}.
 
 \begin{figure}[H]
 \centering
@@ -34,15 +54,27 @@ Khu vực phân loại gồm mặt bàn, các vật thể rời, các khay, cán
 \label{fig:intro-camera-pair}
 \end{figure}
 
-Hai camera trong Hình~\ref{fig:intro-camera-pair} có vai trò khác nhau. Camera tổng quan cho thấy vị trí tương đối của vật và khay trên toàn mặt bàn. Camera cổ tay đi theo đầu kẹp, quan sát vùng thao tác ở cự ly gần nhưng có thể chỉ thấy một phần bàn. Hai hướng tiếp cận trình bày ở Mục~\ref{sec:intro-approach} dùng hai ảnh này khác nhau: mô hình VLA đầu cuối nhận cả hai ảnh, còn hệ phân rã chỉ dùng ảnh tổng quan để chọn vật và khay, ảnh cổ tay khi đó được ghi lại để theo dõi thao tác. Với cách bố trí này, bài toán kỹ thuật tách được thành bốn bước nối tiếp. Trong báo cáo, một \emph{lượt phân loại} (gọi tắt là lượt) là một lần chạy từ lúc hệ thống nhận câu lệnh đến khi dừng; lượt chỉ thành công khi cả bốn bước đều được thực hiện đúng. Cách chấm xét trọn chuỗi đó, từ câu lệnh đến trạng thái cuối của vật, được gọi là \emph{đánh giá toàn trình}.
+\paragraph*{Ví dụ.} Xét cảnh có hai vật màu vàng (một lăng trụ tam giác nhỏ và một khối bán trụ nhỏ), một khối hộp chữ nhật nhỏ màu đỏ, một khối hộp chữ nhật lớn màu xanh lá và ba khay, trong đó có một khay màu đen. Bảng~\ref{tab:intro-examples} cho thấy cùng một cảnh dẫn tới những kết quả mong đợi khác nhau khi câu lệnh thay đổi. Ví dụ thứ hai là trường hợp khó nhất: sau khi vật vàng thứ nhất đã nằm trong khay, ảnh dùng để suy luận đã khác ảnh ban đầu, vì một vật đã rời vị trí cũ và tạo thêm một vùng màu trong khay. Hệ thống phải giữ khay đích đã chọn và tìm lại vật thứ hai trên cảnh do chính nó vừa làm thay đổi.
 
-\paragraph*{Từ câu lệnh đến vật và khay.} Câu lệnh nêu thuộc tính của vật (màu, hình dạng, kích cỡ) và của khay đích. Hệ thống phải dùng các thuộc tính đó để chọn đúng vùng ảnh chứa vật, kể cả khi trên bàn có nhiều vật trùng nhau ở một thuộc tính. Khi câu lệnh chỉ đến một vật không có trên bàn, hoặc chỉ đến một vật trong khi nhiều vật cùng khớp với mô tả, hệ thống phải dừng lại trước khi tay máy chuyển động.
+\begin{table}[H]
+\centering
+\small
+\caption{Kết quả mong đợi của một số câu lệnh trên cùng một cảnh.}
+\label{tab:intro-examples}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.36\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Câu lệnh} & \textbf{Kết quả mong đợi} \\
+\midrule
+``Đặt khối hộp chữ nhật màu đỏ vào khay bên trái'' & $S_\ell$ gồm khối hộp chữ nhật đỏ, $b_\ell$ là khay bên trái; một lần gắp--đặt. \\ \addlinespace[0.5em]
+``Gom các vật màu vàng vào khay bên phải'' & $S_\ell$ gồm hai vật màu vàng; hai lần gắp--đặt, quan sát lại sau lần thả thứ nhất và giữ nguyên khay đích. \\ \addlinespace[0.5em]
+``Put the green block into the black tray'' & Cùng cách xử lý như câu tiếng Việt tương ứng; ngôn ngữ của câu lệnh không làm đổi tiêu chí chấm. \\ \addlinespace[0.5em]
+``Đặt khối hộp chữ nhật màu tím vào khay bên trái'' & Cảnh không có vật màu tím: từ chối với lý do không tìm thấy vật, tay máy không chuyển động. \\ \addlinespace[0.5em]
+``Đặt vật màu vàng vào khay bên trái'' & Hai vật cùng khớp với mô tả của lệnh một vật: từ chối vì mơ hồ; người vận hành cần bổ sung hình dạng hoặc vị trí. \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
-\paragraph*{Từ vùng ảnh đến tọa độ trên bàn.} Giữa vùng ảnh và vị trí gắp có một bước quy chiếu hình học. Tọa độ pixel cùng tham số nội tại (intrinsic) của camera xác định tia nhìn trong hệ camera, còn tham số ngoại tại (extrinsic) cho biết tia đó nằm ở đâu trong hệ tọa độ của bàn hoặc đế robot. Khi lấy giao điểm của tia với một mặt phẳng tác vụ, điểm ước lượng còn phụ thuộc vào độ cao của mặt phẳng đó. Do đó, một ảnh đủ rõ để nhận ra vật vẫn có thể cho tọa độ gắp lệch nếu giá đỡ camera bị dịch hoặc tham số chiếu không còn đúng. Tham số nội tại và độ méo có thể được ước lượng bằng cách chụp một mẫu phẳng ở nhiều góc~\cite{zhang2000calibration}; trên robot thật, nhóm còn phải đo tham số ngoại tại và kiểm tra sai số tại những điểm trên bàn không dùng để hiệu chuẩn. Mục~\ref{sec:cameras} trình bày chuỗi thu ảnh và các hệ tọa độ được sử dụng.
-
-\paragraph*{Từ tư thế đến chuyển động.} Tư thế dự đoán chưa phải là lệnh điều khiển. Vị trí và hướng đầu kẹp cần được chuyển thành cấu hình khớp, với điểm xuất phát là trạng thái tay máy tại thời điểm lập kế hoạch. Một vị trí có thể nằm trong tầm với trong khi hướng tiếp cận yêu cầu lại không thực hiện được vì giới hạn khớp hoặc vướng vật lân cận. Phần thực thi vì vậy phải theo dõi riêng các pha tiếp cận, đóng kẹp, nâng, vận chuyển và nhả. Nhà sản xuất cung cấp giao diện SDK cùng gói ROS~2 cho Panthera-HT~\cite{hightorque2026panthera}; Mục~\ref{sec:hardware} trình bày các lớp giao tiếp và những quy ước cần xác nhận trên thiết bị thật, gồm thứ tự khớp, đơn vị, độ mở kẹp và phản hồi khi phát lệnh.
-
-\paragraph*{Tiếp tục trên cảnh đã thay đổi.} Độ khó của bài toán lộ rõ nhất ở những yêu cầu cần nhiều hơn một lần gắp. Với yêu cầu \emph{gom hai khối màu vàng vào khay bên phải}, sau khi khối thứ nhất đã nằm trong khay, công việc vẫn còn một lần gắp, nhưng ảnh dùng để suy luận đã khác ảnh ban đầu: một khối đã rời vị trí cũ và tạo thêm một vùng màu trong khay, còn khối thứ hai phải được tìm lại giữa những vật còn trên bàn. Hệ thống phải giữ khay đích đã chọn và quan sát lại bàn sau khi chính nó đã làm thay đổi bố cục. Hình~\ref{fig:intro-system} tóm tắt vòng quan sát và điều khiển phục vụ yêu cầu này: phản hồi khớp phục vụ việc thực thi, còn ảnh chụp sau mỗi lần thả cho biết vật nào còn lại.
+Từ đầu vào tới đầu ra, một lượt đi qua bốn bước nối tiếp. Bước thứ nhất chuyển câu lệnh thành thuộc tính của vật và khay, rồi dùng các thuộc tính đó để chọn đúng vùng ảnh, kể cả khi nhiều vật trùng nhau ở một thuộc tính. Bước thứ hai quy chiếu vùng ảnh thành tọa độ trên bàn: tọa độ pixel cùng tham số nội tại (intrinsic) của camera xác định tia nhìn, tham số ngoại tại (extrinsic) đặt tia đó vào hệ tọa độ của đế robot, và giao điểm với mặt phẳng tác vụ cho vị trí gắp~\cite{zhang2000calibration}. Bước thứ ba chuyển tư thế đích thành cấu hình khớp và chuyển động, xuất phát từ trạng thái tay máy hiện tại, qua các pha tiếp cận, đóng kẹp, nâng, vận chuyển và nhả. Bước thứ tư, chỉ có ở lệnh gom, quan sát lại cảnh sau mỗi lần thả và chọn vật tiếp theo. Hình~\ref{fig:intro-system} tóm tắt vòng quan sát và điều khiển này. Chỉ cần sai ở một bước là cả lượt thất bại, trong khi tỷ lệ hoàn thành cuối cùng không cho biết lỗi nằm ở bước nào; đồ án vì vậy phải xây dựng cả hệ thống lẫn một cách đo chỉ ra được lượt thất bại bắt đầu sai từ bước nào.
 
 \begin{figure}[!htbp]
 \centering
@@ -51,97 +83,96 @@ Hai camera trong Hình~\ref{fig:intro-camera-pair} có vai trò khác nhau. Came
 \label{fig:intro-system}
 \end{figure}
 
-Bốn bước trên cho thấy bài toán không dừng ở câu hỏi mô hình có ``hiểu'' câu lệnh hay không. Chỉ cần sai ở một bước là cả lượt phân loại thất bại, trong khi tỷ lệ hoàn thành cuối cùng không cho biết lỗi nằm ở bước nào. Ngoài việc xây dựng hệ thống, đồ án vì vậy phải xây dựng một cách đo có thể chỉ ra lượt thất bại bắt đầu sai từ bước nào.
+\paragraph*{Hướng tiếp cận.}
+\label{sec:intro-approach}
+Nhóm dựng bản sao số của Panthera-HT với hai camera, lớp an toàn và bộ đánh giá theo seed (giá trị khởi tạo bộ sinh số ngẫu nhiên) trên RoboTwin~2.0~\cite{chen2025robotwin}, rồi thử hai cách đưa VLA vào bài toán. Hướng thứ nhất là hướng đầu cuối: SmolVLA, mô hình VLA 0,45 tỷ tham số~\cite{shukor2025smolvla}, được tinh chỉnh để sinh trực tiếp đoạn lệnh khớp từ ảnh, trạng thái khớp và câu lệnh. Các vòng tinh chỉnh cho thấy mô hình học được chuyển động gắp nhưng chưa dùng câu lệnh để chọn vật. Chẩn đoán đó dẫn tới hướng thứ hai, một hệ phân rã trong đó khâu chọn vật được giám sát trực tiếp: câu lệnh được phân tích bằng bộ luật song ngữ, vật và khay được chọn bằng bộ thuộc tính học từ ảnh, bộ mã hóa thị giác--ngôn ngữ của SmolVLA được giữ cố định để cấp đặc trưng cho nhánh dự đoán tư thế (pose head), và động học nghịch chuyển tư thế thành mục tiêu khớp. Cái giá của lựa chọn này là phạm vi câu lệnh bị giới hạn trong từ điển và mẫu câu do nhóm viết, và mọi kết luận về hệ phân rã đều mang giới hạn đó. Chương~\ref{sec:architecture} trình bày kiến trúc tổng thể của ứng dụng và cách các khối kết nối với nhau.
 
-\subsection{Các hướng giải pháp hiện có}
-Các giải pháp liên quan có thể chia thành ba nhóm theo đầu ra của mô hình: VLA sinh hành động rời rạc dưới dạng token như OpenVLA~\cite{kim2024openvla}, VLA và chính sách điều khiển (policy) sinh đoạn hành động liên tục như SmolVLA, ACT và TinyVLA~\cite{shukor2025smolvla,zhao2023act,wen2025tinyvla}, và hệ phân rã tách phần hiểu câu lệnh khỏi phần thực thi như SayCan, CLIPort và VoxPoser~\cite{ahn2022saycan,shridhar2021cliport,huang2023voxposer}. Bảng~\ref{tab:intro-solution-compare} đối chiếu ba nhóm theo đầu ra, những gì kiểm tra được trước khi tay máy chuyển động và điều kiện khi áp dụng cho Panthera-HT; Chương~\ref{sec:background} phân tích chi tiết từng nhóm cùng các bộ đánh giá mô phỏng liên quan.
+\paragraph*{Mục tiêu.} Mục tiêu tổng quát của đồ án là xây dựng một ứng dụng phân loại nhận lệnh bằng ngôn ngữ tự nhiên trên Panthera-HT mô phỏng, kiểm tra được từ khâu quan sát tới khâu thao tác, và xác định ứng dụng hoàn thành được lệnh trong những điều kiện nào, còn khi thất bại thì thất bại ở pha nào. Mục tiêu này được chia thành sáu mục tiêu cụ thể trong Bảng~\ref{tab:intro-objectives}, mỗi mục tiêu ứng với một sản phẩm kiểm tra được.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \small
-\caption{Đối chiếu các nhóm giải pháp với yêu cầu của hệ thống phân loại dùng Panthera-HT.}
-\label{tab:intro-solution-compare}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.2\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\caption{Mục tiêu cụ thể của giai đoạn 1 và sản phẩm tương ứng.}
+\label{tab:intro-objectives}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.06\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{.1\linewidth}@{}}
 \toprule
-\textbf{Nhóm giải pháp} & \textbf{Đầu ra} & \textbf{Kiểm tra trước chuyển động} & \textbf{Điều kiện khi áp dụng cho Panthera-HT} \\
+\textbf{Mã} & \textbf{Mục tiêu} & \textbf{Sản phẩm} & \textbf{Chương} \\
 \midrule
-VLA rời rạc (OpenVLA) & Mã hành động 256 mức mỗi chiều & Giá trị hành động sau giải mã & Vượt bộ nhớ GPU của nhóm; cần dữ liệu của tay máy mới \\ \addlinespace[0.5em]
-VLA đoạn liên tục (SmolVLA, ACT, TinyVLA) & Đoạn lệnh liên tục & Giá trị trong đoạn, thời điểm quan sát lại & SmolVLA chạy được trên GPU của nhóm; vẫn cần tinh chỉnh trên dữ liệu Panthera-HT \\ \addlinespace[0.5em]
-Hệ phân rã (SayCan, CLIPort, VoxPoser) & Kỹ năng, vị trí gắp--đặt hoặc bản đồ giá trị & Đầu ra trung gian của từng khâu & Phạm vi câu lệnh và định vị phụ thuộc thiết kế; cần hiệu chuẩn camera \\ \addlinespace[0.5em]
-Đồ án này & Đoạn lệnh khớp (hướng đầu cuối); vùng vật, vùng khay và tư thế (hệ phân rã) & Vùng, tư thế và từng pha thực thi & Đo trong mô phỏng; chưa kiểm chứng trên robot thật \\
+M1 & Khảo sát VLA, mô hình nền tảng đa phương thức và các cách sinh hành động & Phân tích cấu trúc VLA, bảng so sánh mô hình và lý do chọn SmolVLA & \ref{sec:background} \\ \addlinespace[0.5em]
+M2 & Phân tích yêu cầu và thiết kế kiến trúc ứng dụng & Yêu cầu chức năng, phi chức năng; kiến trúc phân lớp, đặc tả mô-đun và giao diện & \ref{sec:architecture} \\ \addlinespace[0.5em]
+M3 & Khảo sát Panthera-HT, thiết lập camera và dựng bản sao số & Mô hình động học, lớp an toàn, hệ hai camera và dữ liệu sinh trong RoboTwin & \ref{sec:platform} \\ \addlinespace[0.5em]
+M4 & Tinh chỉnh SmolVLA đầu cuối và chẩn đoán kết quả & Các vòng huấn luyện, kết quả vòng kín và chẩn đoán lỗi chọn vật & \ref{sec:e2e} \\ \addlinespace[0.5em]
+M5 & Xây dựng hệ phân rã và tích hợp thành ứng dụng phân loại & Ứng dụng chạy từ câu lệnh tới vị trí cuối của vật, có nhật ký theo pha & \ref{sec:modular} \\ \addlinespace[0.5em]
+M6 & Đánh giá theo pha và lập kế hoạch kiểm chứng trên thiết bị thật & Giao thức đánh giá, kết quả 162 lượt nghiệm thu và kế hoạch giai đoạn 2 & \ref{sec:experiments}, \ref{sec:conclusion} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Từ phần đối chiếu, đồ án nhắm tới hai khoảng trống. Thứ nhất, các bộ đánh giá công khai mà nhóm khảo sát không có Panthera-HT, và chưa có bằng chứng cho biết một VLA nhỏ, tinh chỉnh từ quỹ đạo minh họa do một bộ chuyên gia sinh ra trong mô phỏng, có thực sự dùng câu lệnh tiếng Việt hoặc tiếng Anh để chọn vật trên tay máy này hay không. Thứ hai, để biết lượt thất bại bắt đầu từ đâu, nhất là với lệnh gom, vốn phải tiếp tục thực hiện trên cảnh đã thay đổi, cần một bộ đánh giá tái lập được theo seed (giá trị khởi tạo bộ sinh số ngẫu nhiên), chấm cả kết quả cuối lẫn từng pha, và giữ mẫu số riêng cho từng loại phép thử.
+\subsection{Câu hỏi nghiên cứu giai đoạn 1}
+\label{sec:intro-rq}
+Trên định nghĩa lượt và cặp $(S_\ell,b_\ell)$ ở mục trước, đồ án đặt bốn câu hỏi thực nghiệm cho giai đoạn này.
 
-\subsection{Hướng tiếp cận của nhóm}
-\label{sec:intro-approach}
-Nhóm dựng bản sao số của Panthera-HT với hai camera, lớp an toàn và bộ đánh giá theo seed trên RoboTwin~2.0~\cite{chen2025robotwin}, rồi thử hai cách đưa VLA vào bài toán. Hướng thứ nhất là hướng đầu cuối: SmolVLA được tinh chỉnh để sinh trực tiếp đoạn lệnh khớp từ ảnh, trạng thái khớp và câu lệnh (Chương~\ref{sec:e2e}). Nhóm chọn SmolVLA thay vì OpenVLA hoặc $\pi_0$ vì trong các mô hình được sàng lọc, đây là mô hình duy nhất vừa với bộ nhớ GPU của nhóm mà vẫn sinh đoạn hành động đủ nhanh cho vòng điều khiển. Các vòng tinh chỉnh cho thấy mô hình đầu cuối học được chuyển động gắp nhưng chưa dùng câu lệnh để chọn vật.
-
-Chẩn đoán đó dẫn tới hướng thứ hai, một hệ phân rã trong đó khâu chọn vật được giám sát trực tiếp thay vì để mô hình tự suy ra từ quỹ đạo. Câu lệnh được phân tích bằng bộ luật song ngữ; vật và khay được chọn bằng bộ thuộc tính học từ ảnh; bộ mã hóa thị giác--ngôn ngữ của SmolVLA được giữ cố định để cấp đặc trưng cho nhánh dự đoán tư thế (pose head); cuối cùng, động học nghịch chuyển tư thế thành mục tiêu khớp (Chương~\ref{sec:modular}). Ranh giới giữa các lớp trong Hình~\ref{fig:intro-system} cho phép kiểm tra riêng từng khâu: bộ chọn có xác định đúng vật và khay không, tư thế dự đoán có chuyển được thành chuyển động khả thi không, và vật có còn nằm ở đích sau khi nhả kẹp không. Chương~\ref{sec:background} so sánh phương án này với các cách sinh đoạn lệnh khớp và đoạn dịch chuyển đầu kẹp, còn Chương~\ref{sec:method} chỉ rõ phần nào được kế thừa và phần nào được huấn luyện. Cái giá của lựa chọn này là phạm vi câu lệnh bị giới hạn trong từ điển và mẫu câu do nhóm viết, và mọi kết luận về hệ phân rã đều mang giới hạn đó.
-
-\subsection{Mục tiêu và câu hỏi nghiên cứu}
-Mục tiêu tổng quát của đồ án là xây dựng một ứng dụng phân loại nhận lệnh bằng ngôn ngữ tự nhiên trên Panthera-HT mô phỏng, kiểm tra được từ khâu quan sát tới khâu thao tác, và xác định ứng dụng hoàn thành được lệnh trong những điều kiện nào, còn khi thất bại thì thất bại ở pha nào. Để đo được mục tiêu đó, yêu cầu của một lệnh được biểu diễn bằng cặp $(S_\ell,b_\ell)$, với $S_\ell$ là tập vật mà câu lệnh $\ell$ chỉ định và $b_\ell$ là khay đích. Với lệnh một vật, tập đích có một phần tử khi vật được xác định duy nhất; với lệnh gom, ứng dụng lặp việc chọn và chuyển từng phần tử cho tới khi kết thúc nhiệm vụ. Một lượt được chấm dựa trên trạng thái của toàn bộ tập đích và của những vật ngoài yêu cầu, và bộ chấm xác định tập đích độc lập với dự đoán của ứng dụng. Với lượt cần từ chối, tiêu chí xét phản hồi mà hệ thống trả về, việc tay máy có phát chuyển động hay không và trạng thái vật sau lượt. Trên định nghĩa này, đồ án đặt bốn câu hỏi thực nghiệm.
-
-\begin{enumerate}
+\begin{enumerate}[label=\textbf{RQ\arabic*.}, leftmargin=*]
 \item \textbf{Hướng đầu cuối.} Với quỹ đạo minh họa từ một bộ chuyên gia trong mô phỏng, một VLA nhỏ được tinh chỉnh đầu cuối có chọn đúng vật theo câu lệnh hay không, và nếu không thì lỗi nằm ở khâu nào? \emph{Ý nghĩa:} câu trả lời quyết định có nên dùng hướng đầu cuối cho ứng dụng, hay phải tách khâu chọn vật ra để giám sát riêng.
 \item \textbf{Mức hoàn thành theo loại lệnh và loại cảnh.} Với hệ phân rã, tỷ lệ hoàn thành thay đổi thế nào giữa lệnh đơn, lệnh gom và các nhóm cảnh mô phỏng? \emph{Ý nghĩa:} số đo này cho biết ứng dụng dùng được trong những điều kiện nào và đâu là vùng cần cải thiện trước.
 \item \textbf{Pha xuất hiện sai lệch.} Kết quả giảm ở khâu chấm vùng lần đầu, khi nhấc vật hay tại trạng thái cuối? \emph{Ý nghĩa:} biết pha gây lỗi mới biết nên sửa bộ chọn, bộ dự đoán tư thế hay phần thực thi.
 \item \textbf{Ảnh hưởng của bộ thuộc tính và cách diễn đạt.} Trên các bố cục ghép, cấu hình trước và sau khi thay bộ thuộc tính RGB đạt kết quả khác nhau thế nào, và việc diễn đạt lại cùng mục tiêu đi kèm những thay đổi nào về tỷ lệ hoàn thành? \emph{Ý nghĩa:} hai phép so ghép cặp này tách được tác động của một thành phần khỏi khác biệt giữa các tập cảnh.
 \end{enumerate}
 
-Câu hỏi về chuyển giao sang Panthera-HT thật nằm ngoài phần thực nghiệm; Chương~\ref{sec:conclusion} đề xuất các phép kiểm để trả lời câu hỏi đó ở giai đoạn sau.
+Mỗi câu hỏi đòi hỏi một kiểu bằng chứng riêng. Với phép thử diễn đạt lại trên cùng bố cục, bằng chứng là số cặp cùng đạt, cùng trượt và bất đồng; với yêu cầu chỉ tới một vật vắng mặt, bằng chứng là hệ thống không phát chuyển động và không làm xáo trộn vật. Lệnh gom phải được chấm theo pha: chọn đúng vùng vật ở lần suy luận đầu mới là bằng chứng cho một lần chọn, còn độ tin cậy của cả lệnh còn phụ thuộc vào lần chọn tiếp theo trên cảnh đã đổi và vào việc giữ, chuyển, thả vật. Câu hỏi về chuyển giao sang Panthera-HT thật nằm ngoài phần thực nghiệm của giai đoạn này; Chương~\ref{sec:conclusion} đề xuất các phép kiểm để trả lời câu hỏi đó ở giai đoạn 2.
 
-Mỗi câu hỏi đòi hỏi một kiểu bằng chứng riêng, và Bảng~\ref{tab:intro-evidence} phân biệt những gì quan sát được trước và sau khi thực thi trong từng loại phép thử. Trong phép so thuộc tính RGB, hai cấu hình nhận cùng lệnh và mục tiêu trên bố cục tái dựng, còn mức khớp của ảnh đầu được báo riêng. Trong phép so cách diễn đạt, câu lệnh thay đổi nhưng mục tiêu giữ nguyên. Việc chỉ đổi vật hoặc khay trên cùng một ảnh là phép kiểm bổ sung về đáp ứng đích, được mô tả ở Mục~\ref{sec:protocol}.
+Hai nguyên tắc giúp các tỷ lệ được hiểu đúng nghĩa. Thứ nhất, chênh lệch giữa nhóm lệnh tiếng Việt và nhóm lệnh tiếng Anh, hay giữa phép chạy tự động và phiên nhập lệnh trực tiếp, có thể đi kèm khác biệt về cách diễn đạt, vật đích và độ khó của cảnh; muốn xét riêng ảnh hưởng của cách diễn đạt, phép so phải giữ cùng bố cục và cùng mục tiêu. Thứ hai, việc tay máy đứng yên chỉ là hành vi đúng khi lệnh thực sự cần bị từ chối. Với lệnh hợp lệ, đứng yên nghĩa là hệ thống đã bỏ sót vật, không tìm được khay hoặc không lập được đường đi. Vì vậy, các lượt từ chối có mẫu số riêng, tách khỏi các nhóm lệnh yêu cầu hành động.
 
-\begin{table}[!htbp]
-\centering
-\caption{Các ví dụ về bằng chứng trước và sau khi thực thi.}
-\label{tab:intro-evidence}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.26\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Điều kiện} & \textbf{Quan sát trước thực thi} & \textbf{Quan sát sau thực thi} \\
-\midrule
-Giữ bố cục, diễn đạt lại & Hai câu chỉ đến cùng vật và khay. & Đếm số cặp cùng đạt, cùng trượt và bất đồng. \\ \addlinespace[0.5em]
-Gom hai vật cùng thuộc tính & Kiểm tra vùng vật đầu tiên và khay được chọn. & Kiểm tra cả hai vật được nhấc và đặt đúng khay, các vật khác nằm trong dung sai. \\ \addlinespace[0.5em]
-Yêu cầu vật vắng mặt & Kiểm tra phản hồi khi không tìm thấy ứng viên phù hợp. & Kiểm tra hệ thống không phát chuyển động và không làm xáo trộn vật. \\
-\bottomrule
-\end{tabularx}
-\end{table}
+\subsection{Phạm vi và giả định}
+\label{sec:intro-scope}
+Giai đoạn 1 được thực hiện với các giả định sau. Mỗi giả định giới hạn phạm vi diễn giải của kết quả và được nhắc lại ở phần hạn chế (Mục~\ref{sec:limitations}).
 
-Hàng thứ hai của bảng giải thích vì sao lệnh gom phải được chấm theo pha. Chọn đúng vùng vật ở lần suy luận đầu mới là bằng chứng cho một lần chọn; độ tin cậy của cả lệnh còn phụ thuộc vào lần chọn tiếp theo trên cảnh đã đổi và vào việc giữ, chuyển, thả vật. Hình~\ref{fig:live-policy-frames} ở Chương~\ref{sec:experiments} minh họa một lượt như vậy, trước lần gắp đầu và sau lần thả đầu. Số lượt qua được mỗi pha cho biết khâu nào làm giảm tỷ lệ thành công; để giải thích vì sao từng lượt thất bại, phân tích còn dùng trạng thái quan sát được của từng lượt.
+\begin{enumerate}[label=\textbf{GĐ\arabic*.}, leftmargin=*]
+\item Mọi số liệu định lượng về thao tác được đo trên bản sao số của Panthera-HT trong RoboTwin/SAPIEN; mã điều khiển thiết bị thật đã được viết và kiểm thử đơn vị nhưng chưa chạy trên tay máy.
+\item Vật thể thuộc một bộ vật gỗ cố định đã mô hình hóa, khác nhau về màu, hình dạng và kích cỡ; khay thuộc các kiểu đã biết (Bảng~\ref{tab:object-set}).
+\item Hệ phân rã chỉ hiểu câu lệnh nằm trong từ điển và mẫu câu song ngữ của bộ luật; giao diện dùng mô hình ngôn ngữ lớn để dịch câu tự do chỉ dùng khi trình diễn và không thuộc phép đánh giá.
+\item Camera tổng quan cố định và đã hiệu chuẩn; ảnh đầu vào có kích thước $320\times240$ pixel.
+\item Trong một lượt, cảnh chỉ thay đổi do tác động của tay máy; không có người hay vật thể khác can thiệp.
+\item Suy luận của ứng dụng phải chạy được trên một GPU 6~GB (GTX 1660 Ti) của nhóm.
+\end{enumerate}
 
-Hai nguyên tắc khác giúp các tỷ lệ được hiểu đúng nghĩa. Thứ nhất, chênh lệch giữa nhóm lệnh tiếng Việt và nhóm lệnh tiếng Anh, hay giữa phép chạy tự động và phiên nhập lệnh trực tiếp, có thể đi kèm khác biệt về cách diễn đạt, vật đích và độ khó của cảnh. Muốn xét riêng ảnh hưởng của cách diễn đạt, phép so phải giữ cùng bố cục và cùng mục tiêu; muốn xét hệ thống có phản ứng với ý nghĩa câu lệnh hay không, phải đổi vật hoặc khay trên cùng cảnh. Thứ hai, việc tay máy đứng yên chỉ là hành vi đúng khi lệnh thực sự cần bị từ chối, chẳng hạn khi không có vật được yêu cầu, khi nhiều vật cùng khớp với một chỉ dẫn đơn hoặc khi không xác định được khay. Với lệnh hợp lệ, đứng yên nghĩa là hệ thống đã bỏ sót vật, không tìm được khay hoặc không lập được đường đi. Vì vậy, các lượt từ chối có mẫu số riêng, tách khỏi các nhóm lệnh yêu cầu hành động, còn sự cố hạ tầng xảy ra trước khi ghi đủ dữ liệu được báo cáo riêng cùng số lượt bị thiếu.
-
-Đề tài có năm yêu cầu, và Bảng~\ref{tab:intro-requirements} chỉ ra bằng chứng cho từng yêu cầu nằm ở đâu trong báo cáo. Phạm vi thực nghiệm là bộ vật gỗ đã mô hình hóa, khác nhau về màu, hình dạng và kích cỡ. Các phép thử gồm lệnh một vật, lệnh gom và trường hợp cần từ chối, với bố cục và điều kiện quan sát được mô tả ở Chương~\ref{sec:experiments}.
+Đề tài có năm yêu cầu. Bảng~\ref{tab:intro-requirements} phân định phần việc thuộc giai đoạn 1, tức báo cáo này, và phần việc chuyển sang giai đoạn 2 khi thiết bị sẵn sàng.
 
 \begin{table}[!htbp]
 \centering
-\caption{Đối chiếu yêu cầu đề tài với nội dung báo cáo.}
+\small
+\caption{Phân định yêu cầu đề tài giữa giai đoạn 1 và giai đoạn 2.}
 \label{tab:intro-requirements}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.42\linewidth}>{\raggedright\arraybackslash}X@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.25\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{.27\linewidth}@{}}
 \toprule
-\textbf{Yêu cầu} & \textbf{Bằng chứng trong báo cáo} \\
+\textbf{Yêu cầu đề tài} & \textbf{Giai đoạn 1 (báo cáo này)} & \textbf{Giai đoạn 2} \\
 \midrule
-Nghiên cứu VLA, mô hình nền tảng đa phương thức và cơ chế sinh hành động & Đối chiếu biểu diễn hành động và phần việc của bộ điều khiển ở Chương~\ref{sec:background}. Đây là kết quả khảo sát tài liệu và phân tích thiết kế. \\ \addlinespace[0.5em]
-Khảo sát cấu trúc Panthera-HT, giao thức điều khiển và thiết lập thu ảnh & Đặc tả giao tiếp và biến đổi tọa độ ở Mục~\ref{sec:hardware}--\ref{sec:cameras}. Hai luồng ảnh được thiết lập trong mô phỏng. Mã điều khiển qua ROS~2 và công cụ hiệu chuẩn camera đã được viết và kiểm thử đơn vị; phần chạy trên thiết bị thật thuộc giai đoạn tiếp theo. \\ \addlinespace[0.5em]
-Triển khai và tinh chỉnh VLA cho nhận diện, định vị và gắp--đặt & Chương~\ref{sec:e2e} trình bày tinh chỉnh SmolVLA đầu cuối và kết quả vòng kín (Bảng~\ref{tab:e2e-rounds}). Chương~\ref{sec:modular} trình bày hệ phân rã dùng bộ mã hóa SmolVLA. Bảng~\ref{tab:offline-pose} và phép đối chứng RGB ở Chương~\ref{sec:experiments} ghi kết quả kiểm tra tương ứng. \\ \addlinespace[0.5em]
-Xây dựng ứng dụng phân loại tích hợp với tay máy & Luồng từ ảnh và chỉ dẫn đến điều khiển ở Mục~\ref{sec:application}. Bảng~\ref{tab:live-acceptance} ghi kết quả của ứng dụng đã tích hợp trong mô phỏng. \\ \addlinespace[0.5em]
-Đánh giá nhận diện, đáp ứng chỉ dẫn và độ tin cậy thao tác & Các bảng~\ref{tab:live-stages} và~\ref{tab:wording-pairs} ghi lựa chọn vùng, thao tác và phép so cách diễn đạt. Tiêu chí chấm nằm ở Mục~\ref{sec:protocol}. \\
+Nghiên cứu VLA, mô hình nền tảng đa phương thức và cơ chế sinh hành động & Khảo sát tài liệu, phân tích cấu trúc VLA và các cách biểu diễn hành động (Chương~\ref{sec:background}). & Cập nhật khi có mô hình nhỏ mới phù hợp. \\ \addlinespace[0.5em]
+Khảo sát cấu trúc Panthera-HT, giao thức điều khiển và thiết lập thu ảnh & Đặc tả giao tiếp, động học và biến đổi tọa độ; hai luồng ảnh trong mô phỏng; mã ROS~2 và công cụ hiệu chuẩn đã kiểm thử đơn vị (Mục~\ref{sec:hardware}--\ref{sec:cameras}). & Chạy lớp điều khiển, đo độ trễ và hiệu chuẩn hai camera trên thiết bị. \\ \addlinespace[0.5em]
+Triển khai và tinh chỉnh VLA cho nhận diện, định vị và gắp--đặt & Tinh chỉnh SmolVLA đầu cuối (Bảng~\ref{tab:e2e-rounds}); hệ phân rã dùng bộ mã hóa SmolVLA (Chương~\ref{sec:modular}). & Tinh chỉnh trên dữ liệu trộn mô phỏng và thật. \\ \addlinespace[0.5em]
+Xây dựng ứng dụng phân loại tích hợp với tay máy & Ứng dụng tích hợp với bản sao số (Mục~\ref{sec:application}, Bảng~\ref{tab:live-acceptance}). & Thay lớp quan sát và lớp truyền động bằng thiết bị thật. \\ \addlinespace[0.5em]
+Đánh giá nhận diện, đáp ứng chỉ dẫn và độ tin cậy thao tác & Giao thức chấm theo pha, 162 lượt nghiệm thu và các phép so ghép cặp (Chương~\ref{sec:experiments}). & Đo lại theo cùng giao thức trên tay máy thật (Bảng~\ref{tab:stage2-plan}). \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\subsection{Đóng góp}
-Đồ án có bốn đóng góp.
-
+\subsection{Đóng góp của nhóm}
+\label{sec:intro-contrib}
+Đồ án dựa trên một số thành phần có sẵn. Để người đọc phân biệt rõ, phần kế thừa được liệt kê trước:
 \begin{itemize}
-\item \textbf{Bản sao số và bộ đánh giá theo pha.} Nhóm xây dựng bản sao số của Panthera-HT với hai camera, lớp an toàn và bộ đánh giá theo seed, có thể chấm cả kết quả toàn trình lẫn từng pha. Nhóm vận dụng cách chấm theo pha đã có tiền lệ trong đánh giá SmolVLA~\cite{shukor2025smolvla}, rồi dùng bản ghi cấp lượt để phân biệt lỗi xảy ra sau lần chọn đầu của lệnh gom với lỗi chấm vùng ngay từ đầu. Nhờ đó, mỗi lượt thất bại được gắn với pha mà nó bắt đầu sai lệch.
-\item \textbf{Thực nghiệm VLA đầu cuối với kết quả không đạt được báo đầy đủ.} Nhóm thực hiện một chuỗi thực nghiệm tinh chỉnh SmolVLA đầu cuối và đưa ra một chẩn đoán có thể kiểm chứng được. Trên tập kiểm tra giữ riêng, checkpoint c4b hoàn thành 4/60 lượt (Wilson 95\% 2,6--15,9\%); mô hình gắp được vật ở 35/60 lượt, nhưng vật được nâng đầu tiên chỉ là vật đích ở 9/60 lượt. Lần tinh chỉnh cuối, kéo dài tới khoảng 1,6 epoch, hoàn thành tối đa 9/60 lượt, nhưng cấu hình chính vẫn không đạt tiêu chí chọn đúng vật đặt trước. Nói cách khác, mô hình học được chuyển động gắp nhưng chưa dùng câu lệnh để chọn vật, và chẩn đoán này là căn cứ để tách khâu chọn vật ra giám sát trực tiếp.
-\item \textbf{Hệ phân rã tích hợp thành ứng dụng phân loại.} Bộ luật song ngữ, bộ thuộc tính, nhánh dự đoán tư thế trên bộ mã hóa SmolVLA và bộ thực thi động học được ghép thành một ứng dụng chạy từ câu lệnh tới vị trí cuối của vật, với đầu ra trung gian kiểm tra được ở từng khâu. Trên bộ nghiệm thu mô phỏng 162 lượt, ứng dụng hoàn thành 50/60 lệnh gắp một vật, 13/30 lượt ở cảnh biến thiên, 11/30 lệnh gom hai vật và 4/12 lượt ở cảnh đông, đồng thời từ chối đúng 29/30 lệnh không thực hiện được. Trên 30 bố cục ghép cặp, bộ thuộc tính sau thích nghi hoàn thành 26/30 lượt, so với 5/30 lượt của bộ gốc.
-\item \textbf{Kế hoạch và quy trình kiểm chứng trên thiết bị thật.} Chương~\ref{sec:conclusion} xác định các phép đo cần làm trên tay máy thật với cùng định nghĩa thành công như trong mô phỏng, để kết quả của hai môi trường có thể được đối chiếu trực tiếp với nhau khi thiết bị sẵn sàng.
+\item mô hình SmolVLA và trọng số tiền huấn luyện của tác giả~\cite{shukor2025smolvla}, cùng bộ mã hóa SmolVLM2 bên trong~\cite{marafioti2025smolvlm};
+\item thư viện LeRobot dùng để huấn luyện và chạy chính sách điều khiển~\cite{cadene2024lerobot};
+\item khung mô phỏng RoboTwin~2.0 trên nền SAPIEN và bộ lập quỹ đạo của khung này, dùng làm bộ chuyên gia sinh dữ liệu minh họa~\cite{chen2025robotwin};
+\item mô hình URDF, SDK và gói ROS~2 của nhà sản xuất Panthera-HT~\cite{hightorque2026panthera}.
 \end{itemize}
 
-\subsection{Bố cục báo cáo}
-Bảy chương còn lại đi theo trình tự triển khai của đồ án. Chương~\ref{sec:background} trình bày cấu trúc của mô hình VLA, các cách sinh hành động và kiến trúc phân rã, rồi phân tích các phương án để chọn hướng tiếp cận. Chương~\ref{sec:specification} chuyển câu lệnh của người dùng thành tiêu chí hoàn thành có thể kiểm tra bằng trạng thái cuối của vật. Chương~\ref{sec:platform} dựng phần nền chung của hai hướng tiếp cận: giao tiếp với Panthera-HT, hệ hai camera và bản sao số trong RoboTwin cùng dữ liệu sinh từ đó. Chương~\ref{sec:e2e} trình bày các vòng tinh chỉnh SmolVLA đầu cuối và chẩn đoán vì sao mô hình gắp được nhưng không chọn đúng vật. Chương~\ref{sec:modular} thiết kế hệ phân rã từ chẩn đoán đó và tích hợp thành ứng dụng phân loại. Chương~\ref{sec:experiments} đặt giao thức đánh giá rồi phân tích kết quả của cả hai hướng trên cùng một bộ chấm. Chương~\ref{sec:conclusion} trả lời các câu hỏi nghiên cứu, nêu hạn chế và lập kế hoạch cho giai đoạn tiếp theo.
+Trên nền đó, nhóm có bốn đóng góp.
+\begin{itemize}
+\item \textbf{Bản sao số và bộ đánh giá theo pha.} Nhóm xây dựng bản sao số của Panthera-HT với hai camera, lớp an toàn và bộ đánh giá theo seed, có thể chấm cả kết quả toàn trình lẫn từng pha. Nhóm vận dụng cách chấm theo pha đã có tiền lệ trong đánh giá SmolVLA~\cite{shukor2025smolvla}, rồi dùng bản ghi cấp lượt để phân biệt lỗi xảy ra sau lần chọn đầu của lệnh gom với lỗi chấm vùng ngay từ đầu. Nhờ đó, mỗi lượt thất bại được gắn với pha mà nó bắt đầu sai lệch.
+\item \textbf{Thực nghiệm VLA đầu cuối với kết quả không đạt được báo đầy đủ.} Trên tập kiểm tra giữ riêng, cấu hình chính của lần tinh chỉnh cuối (khoảng 1,6 epoch) hoàn thành 6/60 lượt và không đạt tiêu chí chọn đúng vật đặt trước. Ở checkpoint c4b trước đó, mô hình gắp được vật ở 35/60 lượt nhưng vật được nâng đầu tiên chỉ là vật đích ở 9/60 lượt. Nói cách khác, mô hình học được chuyển động gắp nhưng chưa dùng câu lệnh để chọn vật, và chẩn đoán này là căn cứ để tách khâu chọn vật ra giám sát trực tiếp.
+\item \textbf{Hệ phân rã tích hợp thành ứng dụng phân loại.} Bộ luật song ngữ, bộ thuộc tính, nhánh dự đoán tư thế trên bộ mã hóa SmolVLA và bộ thực thi động học được ghép thành một ứng dụng chạy từ câu lệnh tới vị trí cuối của vật, với đầu ra trung gian kiểm tra được ở từng khâu. Trên bộ nghiệm thu mô phỏng 162 lượt, ứng dụng hoàn thành 50/60 lệnh gắp một vật, 13/30 lượt ở cảnh biến thiên, 11/30 lệnh gom hai vật và 4/12 lượt ở cảnh đông, đồng thời từ chối đúng 29/30 lệnh không thực hiện được. Khi người dùng tự gõ câu lệnh ngoài bộ kịch bản, ứng dụng chỉ hoàn thành 29/90 lệnh đơn, phần lớn lượt trượt dừng ở khâu phân tích câu lệnh và chọn vật (Mục~\ref{sec:operator-rehearsal}). Trên 30 bố cục ghép cặp, bộ thuộc tính sau thích nghi hoàn thành 26/30 lượt, so với 5/30 lượt của bộ gốc.
+\item \textbf{Kế hoạch và quy trình kiểm chứng trên thiết bị thật.} Chương~\ref{sec:conclusion} xác định các phép đo cần làm trên tay máy thật với cùng định nghĩa thành công như trong mô phỏng, để kết quả của hai môi trường đối chiếu được trực tiếp khi thiết bị sẵn sàng.
+\end{itemize}
+
+\subsection{Cấu trúc báo cáo}
+Bảy chương còn lại đi theo trình tự triển khai của đồ án. Chương~\ref{sec:background} giải thích VLA là gì, đặt kiến trúc của ứng dụng phân loại truyền thống cạnh ứng dụng dựa trên VLA, trình bày cấu trúc của một mô hình VLA, các cách sinh hành động và kiến trúc phân rã, rồi phân tích các phương án để chọn hướng tiếp cận. Chương~\ref{sec:architecture} phân tích yêu cầu và thiết kế kiến trúc của ứng dụng: các lớp, các mô-đun, giao diện giữa chúng, luồng xử lý của một lượt và cách triển khai thành tiến trình. Chương~\ref{sec:platform} dựng phần nền chung của hai hướng tiếp cận: giao tiếp với Panthera-HT, hệ hai camera và bản sao số trong RoboTwin cùng dữ liệu sinh từ đó. Chương~\ref{sec:e2e} trình bày các vòng tinh chỉnh SmolVLA đầu cuối và chẩn đoán vì sao mô hình gắp được nhưng không chọn đúng vật. Chương~\ref{sec:modular} hiện thực từng mô-đun của hệ phân rã và tích hợp thành ứng dụng phân loại. Chương~\ref{sec:experiments} đặt giao thức đánh giá rồi phân tích kết quả của cả hai hướng trên cùng một bộ chấm. Chương~\ref{sec:conclusion} trả lời các câu hỏi nghiên cứu, nêu hạn chế và lập kế hoạch cho giai đoạn tiếp theo.

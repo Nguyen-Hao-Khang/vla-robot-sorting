@@ -1,9 +1,14 @@
-\section{Đặc tả nhiệm vụ và kiến trúc hệ thống}
+\section{Phân tích và thiết kế kiến trúc hệ thống}
 \label{sec:specification}
+\label{sec:architecture}
 
+Chương~\ref{sec:background} đã đặt ứng dụng phân loại truyền thống cạnh ứng dụng dựa trên VLA và giải thích vì sao đồ án thử hai mức tích hợp VLA. Chương này chuyển lựa chọn đó thành một thiết kế cụ thể. Trước hết, nhóm phân tích yêu cầu của hệ thống phân loại và rút ra các yêu cầu chức năng, phi chức năng có tiêu chí đo. Tiếp theo là các quyết định thiết kế cùng lý do, kiến trúc phân lớp của ứng dụng, trách nhiệm của từng mô-đun và giao diện giữa chúng. Cuối chương là cách triển khai các mô-đun thành tiến trình và luồng xử lý của một lượt từ câu lệnh tới khi dừng. Chương~\ref{sec:platform}--\ref{sec:modular} hiện thực từng phần của kiến trúc này; chương hiện tại chỉ nêu mỗi khối làm gì, nhận gì và trả gì, còn tham số cụ thể được trình bày ở chương hiện thực tương ứng.
+
+\subsection{Phân tích yêu cầu}
+\label{sec:arch-requirements}
 Hai hướng tiếp cận chỉ so được với nhau, và kết quả mô phỏng chỉ đối chiếu được với thiết bị thật, khi có chung một định nghĩa về lượt phân loại hoàn thành và về trường hợp hệ thống dừng là đúng. Định nghĩa đó được xây dựng qua ba bước: lấy một lượt phân loại làm đơn vị đánh giá, tách thông tin mà ứng dụng, bộ điều khiển và bộ chấm trao đổi với nhau, rồi gắn mỗi yêu cầu của hệ thống phân loại với một lý do và một tiêu chí đo.
 
-\subsection{Từ câu lệnh đến tiêu chí hoàn thành}
+\subsubsection{Từ câu lệnh đến tiêu chí hoàn thành}
 Một lượt phân loại bắt đầu khi người vận hành nhập câu lệnh và kết thúc khi hệ thống hoàn thành thao tác hoặc trả về lý do dừng. Để thấy mỗi phần của câu lệnh ràng buộc kết quả ra sao, xét câu lệnh ``gắp khối chữ nhật màu xanh vào khay bên trái''. Nếu trong cảnh có nhiều vật màu xanh, hệ thống phải dùng thêm hình dạng để chọn vật; sau đó, cụm \emph{bên trái} xác định đích đặt trong tập khay nhìn thấy. Khi người vận hành đổi đích sang khay phải, ứng dụng phải giữ nguyên vật đã xác định và chỉ đổi vị trí đặt. Vì mỗi cụm từ có vai trò riêng, cách kiểm tra một cụm đã được dùng đúng hay chưa là so hai lệnh chỉ khác nhau ở cụm đó trên cùng một bố cục.
 
 Với lệnh gom hai vật, đơn vị đánh giá vẫn là cả lượt chứ không phải từng lần gắp. Giả sử khối thứ nhất đã nằm trong khay: kết quả gắp--đặt của khối này có thể được ghi nhận, nhưng lượt phân loại chỉ được chấm đạt khi khối thứ hai cũng được nhấc, nhả và nằm đúng khay. Nếu lần quan sát tiếp theo không tìm thấy vật còn lại, bộ chấm phải dựa vào vị trí cuối của cả hai vật để phân biệt một lượt đã hoàn thành với một lượt bỏ sót. Tiêu chí còn xét cả những vật không được nhắc tới trong câu, vì một thao tác làm xô lệch vật khác cũng là một thay đổi ngoài yêu cầu; các vật này phải giữ nguyên trạng thái trong dung sai của phép đánh giá.
@@ -12,7 +17,7 @@ Với yêu cầu thiếu thông tin, hệ thống phải có căn cứ để d�
 
 Một lượt trong bản ghi đối chứng minh họa trường hợp này. Lệnh ``lấy khối hộp chữ nhật nhỏ màu xanh lá bỏ vào khay màu đen'' nhận trạng thái mơ hồ trước pha chuyển động; các vật vẫn ở nguyên trên bàn và lượt đạt tiêu chí từ chối. Trong tình huống đó, người vận hành có thể bổ sung một dấu hiệu phân biệt vật rồi gửi lệnh mới. Trạng thái mơ hồ được ghi tách khỏi trạng thái dừng sau khi tay máy đã tác động lên cảnh, vì hai trường hợp này có hệ quả khác nhau: trường hợp thứ nhất không làm thay đổi bàn, trường hợp thứ hai có thể đã làm thay đổi.
 
-\subsection{Thông tin trao đổi giữa các phần của ứng dụng}
+\subsubsection{Thông tin trao đổi giữa các phần của ứng dụng}
 Khu vực phân loại gồm một tay máy Panthera-HT, kẹp hai ngón, vùng làm việc trên bàn, các vật và khay, cùng camera tổng quan và camera cổ tay. Ảnh tổng quan cho vị trí tương đối của các vật và khay trong cùng một khung nhìn, còn ảnh cổ tay bổ sung góc nhìn gần đầu kẹp phục vụ thu dữ liệu và quan sát thao tác. Trong cấu hình đánh giá chính, chỉ ảnh tổng quan đi vào nhánh suy luận. Hai luồng ảnh được tách riêng vì quan sát robot qua camera cổ tay và dùng ảnh đó để quyết định hành động là hai chức năng khác nhau, cần hai loại bằng chứng khác nhau.
 
 Câu lệnh và bộ chọn dùng chung một bộ thuộc tính. Vật được mô tả bằng màu, hình dạng, kích cỡ và vị trí tương đối; khay được mô tả bằng màu, kiểu viền, độ sâu và vị trí (Mục~\ref{sec:modular-parser}). Mọi vật thuộc bộ vật gỗ đã mô hình hóa, nên một câu lệnh chỉ có thể nhắc tới những giá trị thuộc tính có trong bộ vật và bộ khay này.
@@ -24,12 +29,12 @@ Bộ chấm dùng một nguồn thông tin riêng, độc lập với ứng dụ
 
 Trên thiết bị thật, bộ chấm dự kiến đối chiếu video quan sát độc lập với ảnh chụp trước và sau lượt, có mốc tọa độ trên bàn. Người chấm ghi từng vật đích, khay cuối của vật và việc các vật ngoài lệnh có bị dịch chuyển hay không. Tín hiệu khớp, phản hồi kẹp và mã dừng chỉ dùng để giải thích diễn biến; vị trí cuối của vật được xác nhận từ quan sát độc lập và phép đo theo dung sai của giao thức. Nếu một tiêu chí bị che khuất đến mức không thể xác nhận, người chấm đánh dấu lượt đó là thiếu bằng chứng và báo riêng số lượt này, thay vì gộp vào nhóm đạt hoặc trượt.
 
-\subsection{Điều kiện để tiếp tục trên cùng cảnh}
+\subsubsection{Điều kiện để tiếp tục trên cùng cảnh}
 Khi người vận hành nhập lệnh mới sau một lần thả, ảnh đầu vào phải thể hiện đúng cảnh tại thời điểm nhập lệnh. Nếu khởi tạo lại môi trường, các vật trở về vị trí ban đầu và câu hỏi thực nghiệm cũng thay đổi theo. Hai cách vận hành vì vậy phục vụ hai mục đích khác nhau: chạy từ cùng vị trí ban đầu phù hợp với phép so hai cách diễn đạt, còn chạy nối tiếp phù hợp với tình huống người vận hành muốn làm thêm việc trên chiếc bàn vừa được sắp xếp. Bản ghi phải lưu riêng hai cách vận hành để người đọc biết lượt sau đã bắt đầu từ trạng thái nào.
 
 Lệnh gom áp dụng cùng nguyên tắc ở quy mô một lượt. Sau mỗi lần thả, ứng dụng phải quan sát lại cảnh trong khi vẫn giữ thông tin về khay đã chọn. Nếu vật vừa đặt làm thay đổi phần lòng khay nhìn thấy được, vùng khay có thể nhận điểm khác ở lần suy luận tiếp theo. Yêu cầu phân loại vì vậy phụ thuộc vào khả năng theo dõi mục tiêu qua nhiều lần quan sát, chứ không chỉ vào một lần nhận diện đúng; Mục~\ref{sec:application} trình bày cách hiện thực vòng lặp này.
 
-\subsection{Yêu cầu chức năng và phi chức năng}
+\subsubsection{Yêu cầu chức năng và phi chức năng}
 Từ ba mục trên, nhóm rút ra sáu yêu cầu chức năng (F1--F6) và năm yêu cầu phi chức năng (N1--N5) trong Bảng~\ref{tab:spec-requirements}. Mỗi yêu cầu đi kèm lý do và tiêu chí đo; các ngưỡng dung sai lấy từ bộ chấm mô tả ở Mục~\ref{sec:protocol}, các giới hạn an toàn lấy từ Bảng~\ref{tab:safety-profiles}. Bảng không đặt ngưỡng tỷ lệ thành công tối thiểu, vì mục đích của đồ án là đo hệ thống đạt được đến đâu trong từng điều kiện; mỗi tỷ lệ được báo cùng mẫu số và khoảng Wilson 95\%.
 
 \begin{table}[!htbp]
@@ -41,7 +46,7 @@ Từ ba mục trên, nhóm rút ra sáu yêu cầu chức năng (F1--F6) và nă
 \toprule
 \textbf{Mã} & \textbf{Yêu cầu} & \textbf{Lý do} & \textbf{Tiêu chí đo} \\
 \midrule
-F1 & Hiểu câu lệnh tiếng Việt và tiếng Anh, tách mô tả vật, khay đích và số lượng. & Người vận hành dùng cả hai ngôn ngữ; một câu có thể chỉ một vật hoặc một nhóm vật. & Tỷ lệ hoàn thành lệnh đơn theo từng ngôn ngữ (Bảng~\ref{tab:live-acceptance}); số cặp bất đồng khi diễn đạt lại cùng mục tiêu (Bảng~\ref{tab:wording-pairs}). \\ \addlinespace[0.5em]
+F1 & Hiểu câu lệnh tiếng Việt và tiếng Anh, tách mô tả vật, khay đích và số lượng. & Người vận hành dùng cả hai ngôn ngữ; một câu có thể chỉ một vật hoặc một nhóm vật. & Tỷ lệ hoàn thành lệnh đơn theo từng ngôn ngữ (Bảng~\ref{tab:live-acceptance}); số cặp bất đồng khi diễn đạt lại cùng mục tiêu (Mục~\ref{sec:wording}). \\ \addlinespace[0.5em]
 F2 & Chọn đúng vùng vật và vùng khay từ ảnh tổng quan. & Cảnh có nhiều vật trùng một thuộc tính; sai ở bước này làm hỏng mọi bước sau. & Điểm vùng ở lần suy luận đầu: vật gần nhất thuộc tập đích trong 35~mm, tâm khay trong 45~mm (Mục~\ref{sec:protocol}). \\ \addlinespace[0.5em]
 F3 & Gắp và đặt vật đích vào đúng khay mà không làm xô lệch vật khác. & Đây là kết quả mà người vận hành thực sự cần. & Mọi đỉnh của vật trong lòng khay (dung sai 2~mm), đáy vật cách đáy khay không quá 8~mm, sai khác trước và sau khoảng chờ không quá 4~mm; vật ngoài lệnh dịch không quá 15~mm. \\ \addlinespace[0.5em]
 F4 & Với lệnh gom, quan sát lại sau mỗi lần thả và giữ khay đích đã chọn. & Cảnh thay đổi sau mỗi lần thả, và khay có thể trông khác khi đã chứa vật. & Toàn bộ tập đích thỏa F3; số lượt còn lại sau từng pha (Bảng~\ref{tab:live-stages}). \\ \addlinespace[0.5em]
@@ -51,10 +56,148 @@ F6 & Ghi bản ghi theo pha cùng lý do dừng cho mọi lượt. & Tỷ lệ c
 N1 & Mọi lệnh khớp đi qua lớp an toàn trước khi tới tay máy. & Lệnh từ mô hình có thể vượt giới hạn khớp, vận tốc hoặc vùng làm việc. & Giới hạn theo hai hồ sơ trong Bảng~\ref{tab:safety-profiles}; lượt dừng an toàn được đếm và ghi lý do (Mục~\ref{sec:safety}). \\ \addlinespace[0.5em]
 N2 & Phát mục tiêu khớp đều ở 15~Hz. & Cả hai hướng tiếp cận dùng cùng giao diện lệnh ở nhịp này (Mục~\ref{sec:hardware}). & Chu kỳ 66,7~ms; với hướng đầu cuối, so thời gian sinh một đoạn với thời lượng đoạn được thực thi (Mục~\ref{sec:latency}). \\ \addlinespace[0.5em]
 N3 & Suy luận chạy được trên GPU 6~GB của nhóm. & Đây là GPU nhóm có sẵn để triển khai. & Bộ nhớ GPU và thời gian sinh đoạn đo trên GTX 1660 Ti (Bảng~\ref{tab:e2e-screening}). \\ \addlinespace[0.5em]
-N4 & Thực nghiệm lặp lại được và tập đánh giá tách khỏi tập phát triển. & Không có tách tập thì tỷ lệ đo được không phản ánh cảnh mới. & Cảnh sinh theo seed; khóa khởi tạo của các tập được đối soát (Bảng~\ref{tab:partition-audit}). \\ \addlinespace[0.5em]
+N4 & Thực nghiệm lặp lại được và tập đánh giá tách khỏi tập phát triển. & Không có tách tập thì tỷ lệ đo được không phản ánh cảnh mới. & Cảnh sinh theo seed; khóa khởi tạo của các tập được đối soát (Mục~\ref{sec:data}). \\ \addlinespace[0.5em]
 N5 & Tiêu chí chấm không phụ thuộc vào môi trường chạy. & Kết quả mô phỏng và kết quả trên thiết bị thật phải đối chiếu được. & Bộ chấm dùng nguồn thông tin độc lập với ứng dụng; trên thiết bị thật áp dụng cùng định nghĩa thành công, đo ở giai đoạn sau. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 Các yêu cầu chức năng bám theo bốn bước của bài toán kỹ thuật ở Chương~\ref{sec:introduction}: F1 và F2 ứng với bước chọn vật và khay, F3 ứng với bước chuyển tư thế thành chuyển động, F4 ứng với bước tiếp tục trên cảnh đã đổi, còn F5 và F6 bảo đảm mỗi lượt dừng hoặc thất bại đều để lại bằng chứng kiểm tra được. Các yêu cầu phi chức năng giới hạn không gian thiết kế: N2 và N3 loại những mô hình quá lớn hoặc quá chậm, N1 và N5 chuẩn bị cho bước chuyển sang thiết bị thật, còn N4 bảo đảm các tỷ lệ báo cáo được đo trên cảnh chưa dùng để chọn cấu hình.
+
+\subsection{Quyết định thiết kế}
+\label{sec:arch-decisions}
+Hình~\ref{fig:traditional-vs-vla} cho thấy hai cách tổ chức một ứng dụng phân loại. Ứng dụng truyền thống có đầu ra trung gian tường minh ở mỗi khâu nhưng phải viết lại luật khi yêu cầu thay đổi; ứng dụng VLA đầu cuối nhận câu lệnh trực tiếp nhưng giấu quyết định chọn vật bên trong mạng. Các yêu cầu ở Bảng~\ref{tab:spec-requirements} đòi hỏi cả hai đặc điểm: F1 cần hiểu câu lệnh tự nhiên, còn F5 và F6 cần biết hệ thống đã quyết định gì trước khi tay máy chuyển động. Kiến trúc của đồ án vì vậy giữ khung của ứng dụng truyền thống, gồm các khâu nối tiếp có đầu ra kiểm tra được và một lớp an toàn cố định trước tay máy, nhưng thay khâu chọn vật theo thuộc tính bằng một bộ phân loại học từ dữ liệu và dùng bộ mã hóa của SmolVLA làm nền cho khâu dự đoán tư thế gắp; khâu phân tích câu lệnh và khâu đề xuất vùng vẫn dùng luật. Hướng đầu cuối ở Chương~\ref{sec:e2e} dùng cùng khung đó, chỉ thay toàn bộ lớp suy luận bằng một mô hình duy nhất. Bảng~\ref{tab:arch-decisions} liệt kê năm quyết định thiết kế chính, phương án đã cân nhắc và lý do lựa chọn.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Các quyết định thiết kế chính và lý do lựa chọn.}
+\label{tab:arch-decisions}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.06\linewidth}>{\raggedright\arraybackslash}p{.25\linewidth}>{\raggedright\arraybackslash}p{.22\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Mã} & \textbf{Quyết định} & \textbf{Phương án đã cân nhắc} & \textbf{Lý do và yêu cầu liên quan} \\
+\midrule
+D1 & Tách việc chọn vật và khay khỏi việc sinh chuyển động. & Một mô hình đầu cuối sinh trực tiếp lệnh khớp. & Chẩn đoán ở Chương~\ref{sec:e2e} cho thấy mô hình đầu cuối gắp được nhưng không chọn đúng vật; tách ra thì giám sát được khâu chọn bằng nhãn trực tiếp (F2, F6). \\ \addlinespace[0.5em]
+D2 & Quyết định từ chối được đưa ra trước pha chuyển động đầu tiên. & Gắp vào vùng có điểm cao nhất rồi kiểm tra sau. & Một lần gắp nhầm đã làm thay đổi cảnh và không hoàn tác được (F5). \\ \addlinespace[0.5em]
+D3 & Mọi lệnh khớp, từ bất kỳ nguồn nào, đi qua một lớp an toàn và một giao diện truyền động chung ở 15~Hz. & Mỗi hướng tiếp cận tự gửi lệnh tới tay máy. & Hai hướng so được với nhau trên cùng đường thực thi; khi thay mô phỏng bằng thiết bị thật chỉ cần thay lớp truyền động (N1, N2). \\ \addlinespace[0.5em]
+D4 & Mô hình chạy trong một tiến trình suy luận riêng, trao đổi với ứng dụng bằng thông điệp JSON. & Gọi mô hình trực tiếp trong tiến trình ứng dụng. & Tiến trình suy luận không đọc được trạng thái mô phỏng; có thể đổi mô hình hoặc chuyển sang máy có GPU mà không sửa ứng dụng (N3, N5). \\ \addlinespace[0.5em]
+D5 & Bộ chấm đọc trạng thái vật từ một nguồn độc lập với ứng dụng. & Dùng chính kết quả mà ứng dụng tự báo. & Ứng dụng có thể tin rằng đã đặt đúng trong khi vật rơi ra ngoài; nguồn độc lập giữ nguyên ý nghĩa của tiêu chí khi chuyển sang thiết bị thật (F3, N5). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Kiến trúc tổng thể}
+\label{sec:arch-overview}
+Hình~\ref{fig:system-architecture} trình bày kiến trúc tổng thể của ứng dụng theo bốn lớp. Dữ liệu đi từ trên xuống: câu lệnh và ảnh vào ở lớp giao diện, được lớp suy luận chuyển thành quyết định và tư thế, rồi được lớp thực thi chuyển thành lệnh khớp cho thiết bị. Trạng thái khớp và ảnh mới đi theo chiều ngược lại để khép vòng.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{diagrams/system-architecture.pdf}
+\caption[Kiến trúc tổng thể của ứng dụng phân loại]{Kiến trúc tổng thể của ứng dụng phân loại theo bốn lớp. Khối nền xám có tham số học từ dữ liệu; khối viền nét đứt đã được viết mã và kiểm thử đơn vị nhưng chưa chạy trên thiết bị; mũi tên nét đứt tới bộ chấm là luồng thông tin mà chỉ bộ chấm được đọc.}
+\label{fig:system-architecture}
+\end{figure}
+
+\paragraph*{Lớp giao diện và điều phối.} Lớp này là nơi người vận hành làm việc với hệ thống. Giao diện nhận câu lệnh, hiển thị ảnh hai camera, pha đang chạy và lý do dừng nếu có. Bộ điều phối lượt giữ trạng thái của lượt: nó chụp ảnh, gửi yêu cầu tới lớp suy luận, nhận quyết định, giao tư thế cho lớp thực thi, và với lệnh gom thì quyết định khi nào quan sát lại. Bộ điều phối không tự chọn vật; nó chỉ chuyển tiếp và ghi lại quyết định của lớp suy luận.
+
+\paragraph*{Lớp suy luận.} Lớp này chuyển câu lệnh và ảnh tổng quan thành một trong hai kết quả: lý do từ chối, hoặc cặp vùng vật--vùng khay cùng tư thế gắp và tư thế đặt. Sáu khối được nối tiếp nhau: bộ phân tích câu lệnh theo luật, khâu đề xuất vùng ứng viên, bộ chọn theo thuộc tính, bộ mã hóa SmolVLA giữ cố định, nhánh dự đoán tư thế và khâu hiệu chỉnh hình học. Ba khối đầu trả lời câu hỏi ``gắp vật nào, đặt vào đâu'', ba khối sau trả lời câu hỏi ``gắp và đặt ở tư thế nào''. Ở hướng đầu cuối, toàn bộ lớp này được thay bằng SmolVLA tinh chỉnh, và đầu ra là đoạn lệnh khớp thay cho tư thế.
+
+\paragraph*{Lớp thực thi và an toàn.} Từ tư thế đích và trạng thái khớp hiện tại, khâu động học nghịch tìm cấu hình khớp cho từng pha (tiếp cận, gắp, nâng, vận chuyển, thả, rút kẹp), và bộ nội suy sinh chuỗi mục tiêu khớp $\mathbf q_{\mathrm{cmd}}$ ở 15~Hz. Lớp an toàn kiểm tra mỗi mục tiêu theo giới hạn khớp, bước nhảy, vận tốc, gia tốc và vùng làm việc, rồi trả về mục tiêu đã kẹp giới hạn $\mathbf q_{\mathrm{safe}}$ hoặc từ chối và dừng (Mục~\ref{sec:safety}). Đây là điểm duy nhất mà lệnh đi tới thiết bị.
+
+\paragraph*{Lớp thiết bị và đánh giá.} Lớp dưới cùng gồm thiết bị nhận lệnh và bộ chấm. Trong giai đoạn 1, thiết bị là bản sao số của Panthera-HT trong SAPIEN; lớp truyền động cho tay máy thật qua ROS~2 đã có sẵn với cùng giao diện (Mục~\ref{sec:hardware}). Bộ chấm và nhật ký nằm cạnh thiết bị chứ không nằm trong vòng điều khiển: bộ chấm đọc vị trí vật từ mô phỏng để xác định $S_\ell$ và chấm trạng thái cuối, còn nhật ký ghi kết quả từng pha.
+
+\subsection{Đặc tả mô-đun}
+\label{sec:arch-modules}
+Bảng~\ref{tab:arch-modules} đặc tả từng mô-đun trong Hình~\ref{fig:system-architecture} theo trách nhiệm, đầu vào và đầu ra, cùng cách mô-đun được tạo ra: viết theo luật hoặc thuật toán, học từ dữ liệu của đồ án, hay kế thừa từ thành phần có sẵn. Cách phân loại này cho biết lỗi ở mỗi mô-đun nên được sửa bằng cách nào: mô-đun theo luật được sửa bằng mã, mô-đun học được sửa bằng dữ liệu hoặc huấn luyện lại, còn mô-đun kế thừa chỉ được thay thế nguyên khối.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Đặc tả các mô-đun của ứng dụng phân loại.}
+\label{tab:arch-modules}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.2\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{.27\linewidth}>{\raggedright\arraybackslash}p{.13\linewidth}@{}}
+\toprule
+\textbf{Mô-đun} & \textbf{Trách nhiệm} & \textbf{Đầu vào $\rightarrow$ đầu ra} & \textbf{Loại, mục} \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Lớp giao diện và điều phối}} \\ \addlinespace[0.3em]
+Giao diện người vận hành & Nhận câu lệnh; hiển thị ảnh, pha và lý do dừng. & Văn bản $\rightarrow$ câu lệnh $\ell$ & Luật, \ref{sec:application} \\ \addlinespace[0.5em]
+Bộ điều phối lượt & Chạy máy trạng thái của lượt; giữ khay đích qua các vòng gom; ghi nhật ký pha. & Câu lệnh, phản hồi suy luận $\rightarrow$ yêu cầu, tư thế đích & Luật, \ref{sec:application} \\ \addlinespace[0.5em]
+Thu ảnh & Chụp ảnh hai camera theo cấu hình đã hiệu chuẩn. & Camera $\rightarrow$ ảnh $320\times240$ và mã cấu hình & Luật, \ref{sec:cameras} \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Lớp suy luận}} \\ \addlinespace[0.3em]
+Phân tích câu lệnh & Tách mô tả vật, khay, cờ lệnh gom; từ chối câu ngoài phạm vi. & $\ell$ $\rightarrow$ thuộc tính hoặc lý do từ chối & Luật, \ref{sec:modular-parser} \\ \addlinespace[0.5em]
+Đề xuất vùng & Tìm vùng vật và viền khay bằng sai khác màu với ảnh bàn trống. & Ảnh, ảnh tham chiếu $\rightarrow$ vùng ứng viên & Luật, \ref{sec:modular-arch} \\ \addlinespace[0.5em]
+Chọn theo thuộc tính & Chấm thuộc tính từng vùng; chọn vật và khay; báo mơ hồ hoặc vắng mặt. & Vùng, thuộc tính $\rightarrow$ chỉ số vùng hoặc lý do từ chối & Học, \ref{sec:modular-attributes} \\ \addlinespace[0.5em]
+Bộ mã hóa SmolVLA & Trích đặc trưng ảnh và câu lệnh cho nhánh dự đoán tư thế; giữ cố định. & Ảnh, $\ell$ $\rightarrow$ đặc trưng & Kế thừa, \ref{sec:modular-pose} \\ \addlinespace[0.5em]
+Nhánh dự đoán tư thế & Dự đoán độ dịch $x,y$, độ cao và hướng kẹp cho gắp và đặt. & Đặc trưng, vùng đã chọn $\rightarrow$ tư thế & Học, \ref{sec:modular-pose} \\ \addlinespace[0.5em]
+Hiệu chỉnh hình học & Khớp hình bóng vật khó để chỉnh tâm và hướng; sinh phương án dự phòng. & Ảnh, vùng, tư thế $\rightarrow$ tư thế đã chỉnh & Luật, \ref{sec:modular-geometry} \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Lớp thực thi và an toàn}} \\ \addlinespace[0.3em]
+Động học nghịch và nội suy & Giải cấu hình khớp cho từng pha; nội suy bậc năm theo thời gian. & Tư thế, $\mathbf q$ $\rightarrow$ $\mathbf q_{\mathrm{cmd}}$ ở 15~Hz & Thuật toán, \ref{sec:application} \\ \addlinespace[0.5em]
+Lớp an toàn & Kẹp hoặc từ chối mục tiêu vượt giới hạn; dừng sau nhiều lần từ chối liên tiếp. & $\mathbf q_{\mathrm{cmd}}$ $\rightarrow$ $\mathbf q_{\mathrm{safe}}$ hoặc dừng & Luật, \ref{sec:safety} \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Lớp thiết bị và đánh giá}} \\ \addlinespace[0.3em]
+Lớp truyền động & Gửi mục tiêu khớp, đọc trạng thái, giữ vị trí, dừng khẩn cấp. & $\mathbf q_{\mathrm{safe}}$ $\rightarrow$ thiết bị; thiết bị $\rightarrow$ $\mathbf q$ & Luật, \ref{sec:hardware} \\ \addlinespace[0.5em]
+Bộ chấm và nhật ký & Xác định $S_\ell$, chấm từng pha và trạng thái cuối. & Trạng thái vật, nhật ký $\rightarrow$ kết quả lượt & Luật, \ref{sec:protocol} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Hai mô-đun mang tham số học được, bộ chọn theo thuộc tính và nhánh dự đoán tư thế, đều nhỏ và được huấn luyện bằng nhãn sinh tự động trong mô phỏng. Bộ mã hóa SmolVLA là thành phần duy nhất mang tri thức tiền huấn luyện quy mô lớn. Mọi khối còn lại là luật hoặc thuật toán có thể kiểm tra bằng kiểm thử đơn vị. Cách chia này phản ánh chẩn đoán ở Chương~\ref{sec:e2e}: phần cần học được giới hạn ở đúng những chỗ mà luật không viết được, còn quyết định từ chối và giới hạn an toàn được giữ ở dạng tường minh.
+
+\subsection{Giao diện giữa các mô-đun}
+\label{sec:arch-interfaces}
+Các mô-đun chỉ trao đổi với nhau qua những giao diện liệt kê trong Bảng~\ref{tab:arch-interfaces}. Mỗi giao diện có một kiểu dữ liệu cố định và một nhịp chạy riêng. Phần suy luận chạy một lần cho mỗi lần quan sát, còn phần thực thi chạy theo nhịp 15~Hz. Vì vậy thời gian suy luận khoảng 1,3~s trên CPU (Bảng~\ref{tab:modular-latency}) chỉ làm tay máy chờ trước mỗi lần gắp--đặt, chứ không làm chậm vòng điều khiển.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Giao diện giữa các mô-đun, dữ liệu trao đổi và nhịp chạy.}
+\label{tab:arch-interfaces}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{.19\linewidth}@{}}
+\toprule
+\textbf{Nguồn $\rightarrow$ đích} & \textbf{Dữ liệu} & \textbf{Nhịp} \\
+\midrule
+Giao diện $\rightarrow$ điều phối & Câu lệnh dạng văn bản & Mỗi lượt \\ \addlinespace[0.5em]
+Thu ảnh $\rightarrow$ điều phối & Ảnh tổng quan và ảnh cổ tay $320\times240$, mã cấu hình camera & Mỗi lần quan sát \\ \addlinespace[0.5em]
+Điều phối $\rightarrow$ suy luận & Yêu cầu JSON: câu lệnh, đường dẫn ảnh hiện tại và ảnh tham chiếu, tham số hiệu chuẩn & Mỗi lần quan sát \\ \addlinespace[0.5em]
+Suy luận $\rightarrow$ điều phối & Phản hồi JSON: trạng thái (sẵn sàng hoặc lý do từ chối), vùng vật, vùng khay, tư thế gắp, tư thế đặt, phương án dự phòng & Mỗi lần quan sát \\ \addlinespace[0.5em]
+Điều phối $\rightarrow$ thực thi & Tư thế gắp, tư thế đặt, ô thả trong khay & Mỗi lần gắp--đặt \\ \addlinespace[0.5em]
+Thực thi $\rightarrow$ lớp an toàn & Mục tiêu khớp $\mathbf q_{\mathrm{cmd}}$ và lệnh kẹp & 15~Hz \\ \addlinespace[0.5em]
+Lớp an toàn $\rightarrow$ truyền động & Mục tiêu đã kiểm tra $\mathbf q_{\mathrm{safe}}$, thời lượng bước & 15~Hz \\ \addlinespace[0.5em]
+Truyền động $\rightarrow$ thực thi & Trạng thái khớp $\mathbf q$, độ mở kẹp & 15~Hz \\ \addlinespace[0.5em]
+Mô phỏng $\rightarrow$ bộ chấm & Tư thế từng vật lúc khởi tạo và lúc kết thúc & Đầu và cuối lượt \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Hàng cuối của bảng là giao diện duy nhất đọc trạng thái nội bộ của mô phỏng, và chỉ bộ chấm dùng nó. Không mô-đun nào của ứng dụng nhận vị trí thật của vật; ứng dụng chỉ biết những gì camera nhìn thấy. Ràng buộc này bảo đảm kết quả đo trong mô phỏng không dựa vào thông tin mà tay máy thật sẽ không có.
+
+Lớp truyền động được định nghĩa thành một giao diện lập trình gồm năm thao tác: kết nối, đọc quan sát (góc khớp, độ mở kẹp), gửi mục tiêu khớp kèm thời lượng, giữ vị trí hiện tại và kích hoạt dừng khẩn cấp. Bản sao số SAPIEN và hai lớp cho tay máy thật cùng hiện thực giao diện này. Lớp thứ nhất gửi mỗi mục tiêu thành một quỹ đạo một điểm tới bộ điều khiển \texttt{arm\_controller} của \texttt{ros2\_control} qua hành động \texttt{FollowJointTrajectory}, phù hợp với nhịp 15~Hz. Lớp thứ hai gọi nút \texttt{arm\_control\_node} của nhà sản xuất, vốn điều khiển động cơ qua SDK C++ trên bus CAN; nút này tự chạy tới đích với vận tốc riêng, nên chỉ phù hợp với chuyển động theo điểm mốc. Một lớp giả lập trong bộ nhớ dùng cho kiểm thử đơn vị lớp an toàn và cách xử lý lỗi.
+
+\subsection{Triển khai thành tiến trình}
+\label{sec:arch-deployment}
+Hình~\ref{fig:process-deployment} cho thấy các mô-đun được đặt vào tiến trình như thế nào. Tiến trình ứng dụng chứa bộ điều phối, khâu thu ảnh, nhật ký pha, khâu thực thi cùng lớp an toàn và lớp truyền động. Tiến trình suy luận chứa toàn bộ lớp suy luận và giữ các mô hình trong bộ nhớ suốt phiên làm việc. Tiến trình ứng dụng khởi động tiến trình suy luận một lần, và hai bên trao đổi qua đường vào--ra chuẩn, mỗi yêu cầu và mỗi phản hồi là một dòng JSON. Ảnh không được nhúng vào thông điệp mà được lưu thành tệp; thông điệp chỉ mang đường dẫn, nên mỗi yêu cầu có thể được chạy lại sau này từ đúng tệp ảnh đã dùng.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{diagrams/process-deployment.pdf}
+\caption[Triển khai các mô-đun thành tiến trình]{Triển khai các mô-đun thành hai tiến trình. Hai tiến trình trao đổi qua đường vào--ra chuẩn, mỗi thông điệp là một dòng JSON. Khối viền nét đứt là lớp truyền động cho tay máy thật, đã viết mã nhưng chưa chạy trên thiết bị.}
+\label{fig:process-deployment}
+\end{figure}
+
+Cách triển khai này có ba hệ quả. Thứ nhất, khi tiến trình suy luận gặp lỗi, tiến trình ứng dụng vẫn giữ quyền điều khiển tay máy và có thể đưa tay máy về trạng thái an toàn. Thứ hai, tiến trình suy luận có thể được chuyển sang một máy có GPU mà không sửa ứng dụng, chỉ cần thay kênh truyền thông điệp. Thứ ba, khi chuyển sang thiết bị thật, chỉ khâu thu ảnh và lớp truyền động ở phía ứng dụng cần thay; lớp suy luận, định dạng thông điệp và nhật ký giữ nguyên. Giao diện dòng lệnh dùng mô hình ngôn ngữ lớn để dịch câu tự do thành câu theo mẫu nằm ngoài hai tiến trình này, chỉ dùng khi trình diễn và không thuộc phép đánh giá.
+
+\subsection{Luồng xử lý của một lượt}
+\label{sec:arch-flow}
+Hình~\ref{fig:run-state-machine} mô tả luồng xử lý của một lượt dưới dạng lưu đồ. Lượt đi qua ba điểm kiểm tra trước khi tay máy chuyển động. Câu lệnh phải hợp lệ, tức nằm trong từ điển và mẫu câu của bộ luật. Vật và khay phải được xác định duy nhất. Tư thế phải khả thi, tức động học nghịch tìm được cấu hình khớp cho mọi pha. Không qua được điểm kiểm tra nào thì lượt kết thúc với lý do tương ứng, và tay máy chưa hề chuyển động. Tách ba điểm kiểm tra này là cách hiện thực quyết định D2 ở Bảng~\ref{tab:arch-decisions}.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=.92\linewidth]{diagrams/run-state-machine.pdf}
+\caption[Lưu đồ xử lý của một lượt phân loại]{Lưu đồ xử lý của một lượt phân loại. Ba nhánh bên phải phía trên kết thúc lượt trước khi tay máy chuyển động; nhánh dưới cùng dừng an toàn khi đang thực thi; nhánh quay lại ở dưới là vòng quan sát lại của lệnh gom.}
+\label{fig:run-state-machine}
+\end{figure}
+
+Ở điểm kiểm tra thứ ba, nếu tư thế gắp chính không giải được, khâu thực thi thử lần lượt các phương án dự phòng do lớp suy luận cung cấp trước khi kết luận tư thế không khả thi. Khi qua cả ba điểm kiểm tra, khâu thực thi chạy các pha gắp--đặt qua lớp an toàn. Với lệnh gom, sau mỗi lần thả, tay máy về tư thế quan sát, bộ điều phối chụp ảnh mới và gửi lại yêu cầu với khay đích đã chọn từ lần đầu. Vòng lặp dừng khi không còn vật phù hợp, khi đạt số vòng tối đa hoặc khi một pha thất bại; tham số cụ thể của vòng lặp được trình bày ở Mục~\ref{sec:application}. Mỗi lần đi qua một nút của lưu đồ đều được ghi vào nhật ký pha, nên bộ chấm có thể xác định lượt dừng ở nút nào (yêu cầu F6).
+
+Ứng dụng được thiết kế thành bốn lớp với mười ba mô-đun. Mỗi yêu cầu ở Bảng~\ref{tab:spec-requirements} có ít nhất một mô-đun ở Bảng~\ref{tab:arch-modules} đảm nhận; mức đáp ứng từng yêu cầu được đối chiếu ở Bảng~\ref{tab:requirements-status}. Chỉ ba mô-đun mang tham số học được hoặc kế thừa, và mọi lệnh tới tay máy đi qua cùng một lớp an toàn và một giao diện truyền động. Kiến trúc này cho phép đặt hướng đầu cuối và hệ phân rã trên cùng một đường thực thi, dừng một lượt trước khi tay máy chuyển động khi lệnh không thực hiện được, và chuyển sang thiết bị thật bằng cách thay hai mô-đun ở phía ứng dụng. Chương~\ref{sec:platform} bắt đầu hiện thực kiến trúc từ lớp dưới cùng: tay máy, lớp an toàn, hệ camera và bản sao số.

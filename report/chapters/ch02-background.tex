@@ -3,8 +3,23 @@
 
 Mọi bước của bài toán phân loại nêu ở Chương~\ref{sec:introduction}, từ chọn vật theo câu lệnh tới tiếp tục trên cảnh đã đổi, đều quy về một việc: biến ảnh và câu lệnh thành chuyển động gắp đúng vật và đặt đúng khay. Có hai cách tổ chức việc này. Một mô hình duy nhất có thể học toàn bộ ánh xạ từ dữ liệu, hoặc ánh xạ được chia thành các khâu có đầu ra trung gian kiểm tra được. Lựa chọn giữa hai cách phụ thuộc vào cách các mô hình hiện có biểu diễn ảnh, ngôn ngữ và hành động, vào cách chúng được đánh giá trong mô phỏng, và vào những giới hạn khi chuyển kết quả sang robot thật. Các mục dưới đây trình bày lần lượt những nội dung đó, rồi dùng chúng để phân tích các phương án trong điều kiện tay máy chưa có trong dữ liệu công khai và nhóm chỉ có một GPU 6~GB.
 
+\subsection{Mô hình VLA và hai kiểu ứng dụng phân loại}
+\label{sec:bg-what-is-vla}
+Một ứng dụng phân loại truyền thống, như Hình~\ref{fig:traditional-vs-vla}a, đi theo một chuỗi cố định. Camera chụp ảnh, khâu nhận diện dùng ngưỡng màu hoặc khớp mẫu để tìm vật, một bảng luật ánh xạ loại vật sang khay, và quỹ đạo gắp--đặt được lập trình sẵn cho từng vị trí. Mọi tri thức về bài toán nằm trong mã và tham số do kỹ sư viết. Khi yêu cầu thay đổi, chẳng hạn thêm một loại vật hoặc đổi quy tắc phân loại, kỹ sư phải sửa luật hoặc quỹ đạo rồi kiểm thử lại.
+
+Mô hình thị giác--ngôn ngữ--hành động (VLA) là một mạng nơ-ron nhận đồng thời ảnh từ camera, câu chỉ dẫn bằng ngôn ngữ tự nhiên và trạng thái của robot, rồi sinh ra hành động điều khiển~\cite{ma2024survey,sapkota2025vla}. Tên gọi chỉ ba phương thức mà mô hình nối với nhau: thị giác (vision), ngôn ngữ (language) và hành động (action). Phần thị giác và ngôn ngữ thường được lấy từ một mô hình thị giác--ngôn ngữ (VLM) đã tiền huấn luyện trên dữ liệu ảnh--văn bản quy mô web, nên mô hình mang sẵn tri thức về màu sắc, hình dạng và quan hệ không gian; phần hành động được học từ dữ liệu minh họa của robot. Trong ứng dụng dựa trên VLA ở Hình~\ref{fig:traditional-vs-vla}b, luật phân loại không còn được viết tay: yêu cầu được truyền qua câu lệnh, và mô hình quyết định gắp vật nào, đặt ở đâu. Khi yêu cầu thay đổi, người vận hành chỉ cần đổi câu lệnh; khi đổi tay máy hoặc bộ vật, mô hình được tinh chỉnh lại trên dữ liệu minh họa mới. Lớp an toàn và phép kiểm tra trước khi thực thi vẫn cần thiết, vì đầu ra của một mạng học từ dữ liệu không được bảo đảm nằm trong giới hạn của tay máy.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{diagrams/traditional-vs-vla.pdf}
+\caption[Kiến trúc ứng dụng phân loại truyền thống và ứng dụng dựa trên VLA]{Kiến trúc của (a) ứng dụng phân loại truyền thống và (b) ứng dụng dựa trên VLA. Khối nền xám là thành phần học từ dữ liệu; khối viền nét đứt là tác động từ bên ngoài vòng chạy.}
+\label{fig:traditional-vs-vla}
+\end{figure}
+
+Hai kiểu ứng dụng đặt rủi ro ở hai chỗ khác nhau. Ứng dụng truyền thống dễ kiểm chứng vì mỗi khâu có đầu ra tường minh, nhưng tốn công mỗi khi yêu cầu thay đổi. Ứng dụng dựa trên VLA linh hoạt hơn với câu lệnh, nhưng việc chọn vật diễn ra bên trong mạng, nên khó biết vì sao một lượt chọn sai. Đồ án thử cả hai mức tích hợp VLA: hướng đầu cuối dùng VLA đúng như Hình~\ref{fig:traditional-vs-vla}b, còn hệ phân rã ở Chương~\ref{sec:architecture} giữ các đầu ra trung gian kiểm tra được của ứng dụng truyền thống nhưng dùng một bộ phân loại học từ dữ liệu để chọn vật theo thuộc tính và dùng bộ mã hóa của VLA làm nền cho khâu dự đoán tư thế gắp. Các mục dưới đây đi từ bài toán điều khiển, qua lịch sử và cấu trúc của VLA, tới các cách sinh hành động và cách đánh giá.
+
 \subsection{Từ ảnh và câu lệnh đến chuyển động}
-Mô hình thị giác--ngôn ngữ--hành động (VLA) nhận quan sát thị giác và chỉ dẫn ngôn ngữ, rồi tạo ra một biểu diễn hành động cho robot~\cite{ma2024survey,sapkota2025vla}. Bài toán phân loại theo câu lệnh khác bài toán gắp thông thường ở chỗ cùng một ảnh có thể đòi hỏi những hành động khác nhau khi người dùng đổi vật cần gắp hoặc khay đích. Vì vậy, muốn đánh giá khả năng hiểu chỉ dẫn, phải đổi câu lệnh trên cùng một bố cục và quan sát đồng thời ba yếu tố: vật được chọn, khay được chọn và kết quả thao tác.
+Bài toán phân loại theo câu lệnh khác bài toán gắp thông thường ở chỗ cùng một ảnh có thể đòi hỏi những hành động khác nhau khi người dùng đổi vật cần gắp hoặc khay đích. Vì vậy, muốn đánh giá khả năng hiểu chỉ dẫn, phải đổi câu lệnh trên cùng một bố cục và quan sát đồng thời ba yếu tố: vật được chọn, khay được chọn và kết quả thao tác.
 
 Đầu ra của mô hình điều khiển có thể ở ba mức: lệnh khớp, độ dịch chuyển trong hệ tọa độ đầu kẹp, hoặc tư thế đích để gắp và đặt. Tư thế đích gồm vị trí và hướng trong một hệ tọa độ đã hiệu chuẩn, còn bộ điều khiển của tay máy làm việc với cấu hình khớp. Ngay cả khi đã có cấu hình khớp, bộ thực thi vẫn phải giới hạn vùng làm việc và vận tốc, đồng thời kiểm tra sai số bám. Chuỗi xử lý dài như vậy khiến một lượt thất bại có thể bắt đầu từ việc chọn nhầm đối tượng, từ sai số định vị, hoặc từ lỗi điều khiển dù đích đã được chọn đúng; một phép đánh giá muốn chỉ ra nguyên nhân phải đặt điểm đo ở từng tầng.
 
@@ -52,7 +67,14 @@ Bảng~\ref{tab:vla-survey} cho thấy hai ràng buộc đối với đồ án. 
 
 \subsection{Cấu trúc của một mô hình VLA}
 \label{sec:bg-vla-structure}
-Phần lớn VLA hiện nay gồm ba thành phần nối tiếp: bộ mã hóa thị giác, mô hình ngôn ngữ làm xương sống và đầu sinh hành động. Mỗi thành phần quyết định một phần của câu hỏi ``mô hình có chọn đúng vật theo câu lệnh hay không''.
+Phần lớn VLA hiện nay gồm ba thành phần nối tiếp: bộ mã hóa thị giác, mô hình ngôn ngữ làm xương sống và đầu sinh hành động (Hình~\ref{fig:vla-structure}). Ảnh được mã hóa thành chuỗi token ảnh, câu lệnh được tách thành token văn bản, trạng thái khớp được chiếu tuyến tính thành token trạng thái; mô hình ngôn ngữ xử lý chung các token này, và đầu sinh hành động chuyển đặc trưng thu được thành một đoạn lệnh. Sau khi tay máy thực thi đoạn lệnh, quan sát mới lại được đưa vào mô hình, tạo thành vòng kín. Mỗi thành phần quyết định một phần của câu hỏi ``mô hình có chọn đúng vật theo câu lệnh hay không''.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{diagrams/vla-structure.pdf}
+\caption[Cấu trúc chung của một mô hình VLA]{Cấu trúc chung của một mô hình VLA. Khối nền xám có tham số học từ dữ liệu; khối nền trắng là phép biến đổi cố định. Kiến trúc cụ thể của SmolVLA được trình bày ở Hình~\ref{fig:smolvla-arch} và cấu hình áp dụng ở Hình~\ref{fig:smolvla-architecture}.}
+\label{fig:vla-structure}
+\end{figure}
 
 Bộ mã hóa thị giác chuyển ảnh thành chuỗi véc-tơ đặc trưng. CLIP được huấn luyện bằng phương pháp tương phản (contrastive learning) trên khoảng 400 triệu cặp ảnh--chú thích để đưa ảnh và văn bản vào cùng một không gian biểu diễn; nhờ không gian chung này, mô hình có thể so một vùng ảnh với một cụm từ mà không cần huấn luyện riêng~\cite{radford2021clip}. SigLIP thay hàm mất mát softmax bằng hàm sigmoid trên từng cặp, nhờ vậy ít phụ thuộc hơn vào kích thước batch~\cite{zhai2023siglip}; bộ mã hóa ảnh của SigLIP được dùng trong PaliGemma và SmolVLM~\cite{beyer2024paligemma,marafioti2025smolvlm}. Phần sinh hành động chỉ có thể dựa trên những gì bộ mã hóa đã biểu diễn. Với bài toán phân loại, đặc trưng học từ ảnh web chưa chắc phân biệt được hai khối gỗ có màu gần nhau dưới ánh sáng mô phỏng, nên việc giữ cố định hay tinh chỉnh bộ mã hóa là một lựa chọn thiết kế có hệ quả trực tiếp.
 
@@ -75,11 +97,48 @@ Flow matching học một trường vận tốc đưa mẫu nhiễu về dữ li
 \end{equation}
 Khi suy luận, mô hình bắt đầu từ nhiễu và tích phân vài bước Euler $\mathbf A^{\tau+\delta}=\mathbf A^{\tau}+\delta\,\mathbf v_\theta(\mathbf A^{\tau},\tau,\mathbf o_t)$ cho tới $\tau=1$. Trong $\pi_0$ và SmolVLA, $\mathbf v_\theta$ chính là action expert, nhận đặc trưng ảnh và câu lệnh từ mô hình ngôn ngữ làm điều kiện~\cite{black2024pi0,shukor2025smolvla}.
 
+SmolVLA~\cite{shukor2025smolvla}, mô hình nền được dùng trong đồ án, đi theo cách tổ chức này ở quy mô nhỏ (Hình~\ref{fig:smolvla-arch}): bộ mã hóa ảnh và mô hình ngôn ngữ SmolVLM2 xử lý ảnh, câu lệnh và trạng thái khớp, còn một action expert nhỏ sinh đoạn hành động bằng flow matching. Để giảm chi phí suy luận, mô hình chỉ dùng một phần các tầng của mô hình ngôn ngữ và giảm số token ảnh.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=.92\linewidth]{smolvla-architecture.jpg}
+\caption[Kiến trúc SmolVLA]{Kiến trúc SmolVLA: mô hình thị giác--ngôn ngữ nhận ảnh từ nhiều camera, câu lệnh và trạng thái cảm biến; action expert sinh đoạn hành động liên tục. Nguồn:~\cite{shukor2025smolvla}.}
+\label{fig:smolvla-arch}
+\end{figure}
+
 Black và cộng sự phân tích độ trễ khi thực thi các đoạn sinh bởi flow matching và đề xuất cách nối đoạn mới trong lúc đoạn cũ còn đang chạy~\cite{black2025rtc}; SmolVLA cũng tách thời điểm dự đoán đoạn khỏi việc thực thi để đáp ứng tần số điều khiển~\cite{shukor2025smolvla}. Khi triển khai, các công trình này dẫn tới một tham số cần chọn: số bước $k\le H$ của đoạn được thực thi trước khi quan sát lại. Thực thi ít bước giúp chính sách phản ứng với cảnh đã đổi, chẳng hạn sau một lần thả trong lệnh gom, nhưng làm tăng số lần suy luận và do đó tăng thời gian chờ của tay máy.
 
 \subsection{Kiến trúc phân rã giữa ngôn ngữ và điều khiển}
 \label{sec:bg-modular}
 Song song với VLA đầu cuối là nhóm hệ thống tách phần hiểu câu lệnh khỏi phần thực thi. SayCan dùng mô hình ngôn ngữ lớn để chấm mức phù hợp của từng kỹ năng có sẵn với câu lệnh, rồi nhân với một hàm giá trị cho biết kỹ năng đó có khả thi trong trạng thái hiện tại hay không~\cite{ahn2022saycan}. CLIPort ghép nhánh ngữ nghĩa dùng CLIP với nhánh không gian của mạng Transporter để dự đoán vị trí gắp và đặt trên ảnh nhìn từ trên xuống~\cite{shridhar2021cliport}. VoxPoser dùng mô hình ngôn ngữ để viết chương trình tạo bản đồ giá trị ba chiều từ mô hình thị giác--ngôn ngữ, rồi giao bản đồ đó cho bộ lập quỹ đạo~\cite{huang2023voxposer}. Điểm chung của ba hệ thống là đầu ra trung gian (kỹ năng, vị trí gắp--đặt, bản đồ giá trị) kiểm tra được trước khi robot chuyển động. Đổi lại, khả năng hiểu câu lệnh và chất lượng định vị phụ thuộc vào cách thiết kế từng khâu, và phép quy chiếu từ ảnh về tọa độ robot phải được hiệu chuẩn riêng.
+
+Như vậy, các giải pháp liên quan chia thành ba nhóm theo đầu ra của mô hình (Hình~\ref{fig:vla-action-outputs}): VLA sinh hành động rời rạc dưới dạng token như OpenVLA~\cite{kim2024openvla}; VLA và chính sách điều khiển sinh đoạn hành động liên tục như SmolVLA, ACT và TinyVLA~\cite{shukor2025smolvla,zhao2023act,wen2025tinyvla}; và hệ phân rã tách phần hiểu câu lệnh khỏi phần thực thi. Bảng~\ref{tab:intro-solution-compare} đối chiếu ba nhóm theo đầu ra, những gì kiểm tra được trước khi tay máy chuyển động và điều kiện khi áp dụng cho Panthera-HT.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{diagrams/vla-action-outputs.pdf}
+\caption[Ba cách tổ chức đầu ra hành động]{Ba cách tổ chức đầu ra hành động: (a) token rời rạc, (b) đoạn hành động liên tục, (c) hệ phân rã với đầu ra trung gian. Khối nền xám là đầu ra do mô hình học sinh ra; khối cuối mỗi hàng chuyển đầu ra đó thành chuyển động.}
+\label{fig:vla-action-outputs}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Đối chiếu các nhóm giải pháp với yêu cầu của hệ thống phân loại dùng Panthera-HT.}
+\label{tab:intro-solution-compare}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.2\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Nhóm giải pháp} & \textbf{Đầu ra} & \textbf{Kiểm tra trước chuyển động} & \textbf{Điều kiện khi áp dụng cho Panthera-HT} \\
+\midrule
+VLA rời rạc (OpenVLA) & Mã hành động 256 mức mỗi chiều & Giá trị hành động sau giải mã & Vượt bộ nhớ GPU của nhóm; cần dữ liệu của tay máy mới \\ \addlinespace[0.5em]
+VLA đoạn liên tục (SmolVLA, ACT, TinyVLA) & Đoạn lệnh liên tục & Giá trị trong đoạn, thời điểm quan sát lại & SmolVLA chạy được trên GPU của nhóm; vẫn cần tinh chỉnh trên dữ liệu Panthera-HT \\ \addlinespace[0.5em]
+Hệ phân rã (SayCan, CLIPort, VoxPoser) & Kỹ năng, vị trí gắp--đặt hoặc bản đồ giá trị & Đầu ra trung gian của từng khâu & Phạm vi câu lệnh và định vị phụ thuộc thiết kế; cần hiệu chuẩn camera \\ \addlinespace[0.5em]
+Đồ án này & Đoạn lệnh khớp (hướng đầu cuối); vùng vật, vùng khay và tư thế (hệ phân rã) & Vùng, tư thế và từng pha thực thi & Đo trong mô phỏng; chưa kiểm chứng trên robot thật \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Từ phần đối chiếu, đồ án nhắm tới hai khoảng trống. Thứ nhất, các bộ đánh giá công khai mà nhóm khảo sát không có Panthera-HT, và chưa có bằng chứng cho biết một VLA nhỏ, tinh chỉnh từ quỹ đạo minh họa do một bộ chuyên gia sinh ra trong mô phỏng, có thực sự dùng câu lệnh tiếng Việt hoặc tiếng Anh để chọn vật trên tay máy này hay không. Thứ hai, để biết lượt thất bại bắt đầu từ đâu, nhất là với lệnh gom, cần một bộ đánh giá tái lập được theo seed, chấm cả kết quả cuối lẫn từng pha, và giữ mẫu số riêng cho từng loại phép thử.
 
 \subsection{Bộ đánh giá mô phỏng và cách đặt phép thử}
 Phần lớn chính sách có điều kiện ngôn ngữ được so sánh trên các bộ đánh giá mô phỏng. LIBERO tập trung vào chuyển giao tri thức qua chuỗi tác vụ~\cite{liu2023libero}. VIMA đặt nhiều nhiệm vụ thao tác trên bàn vào cùng một khung chỉ dẫn đa phương thức, với các mức khái quát hóa được xác định trước~\cite{jiang2023vima}, còn CALVIN đánh giá việc hoàn thành chuỗi nhiều chỉ dẫn ngôn ngữ liên tiếp~\cite{mees2022calvin}. SIMPLER kiểm tra mức tương quan giữa kết quả mô phỏng và kết quả trên robot thật, tức là kiểm tra chính giả định rằng mô phỏng có thể dùng để xếp hạng chính sách~\cite{li2025simpler}. Các bộ đánh giá này đều không có Panthera-HT.
@@ -89,7 +148,14 @@ Hai hướng đánh giá của VIMA và CALVIN ứng với hai yêu cầu khác 
 Phạm vi kết luận cũng phụ thuộc vào cách dựng phép thử. Một phép đối chứng dùng chung ảnh và chỉ thay chỉ dẫn khảo sát riêng phản ứng của phần chọn mục tiêu, còn đánh giá toàn trình buộc mỗi lệnh đi hết động học và tiếp xúc, rồi chấm theo trạng thái cuối của vật. Khi hai lần thực thi được khởi tạo riêng dù có cùng bố cục, cần ghi lại mức khớp của tư thế vật và của ảnh ban đầu; mức khớp này cho biết phép so ``theo cặp'' thực sự kiểm soát được những gì, nhất là khi quy khác biệt cho một thành phần xử lý ảnh.
 
 \subsection{Mô phỏng và chuyển giao sang robot thật}
-Ngẫu nhiên hóa miền là kỹ thuật chính để giảm khoảng cách giữa mô phỏng và thực tế. Tobin và cộng sự khảo sát việc chuyển tri thức từ ảnh mô phỏng sang ảnh thật bằng cách thay đổi tham số kết xuất trong huấn luyện~\cite{tobin2017randomization}. RoboTwin~2.0, dựng trên bộ mô phỏng SAPIEN, sinh dữ liệu thao tác và ngẫu nhiên hóa theo nhiều chiều, gồm vật gây nhiễu, ánh sáng, nền cảnh, chiều cao bàn và ngôn ngữ~\cite{chen2025robotwin,xiang2020sapien}.
+Ngẫu nhiên hóa miền là kỹ thuật chính để giảm khoảng cách giữa mô phỏng và thực tế. Hình~\ref{fig:robotwin-randomization} minh họa cách RoboTwin~2.0, khung mô phỏng mà đồ án sử dụng, áp dụng kỹ thuật này. Tobin và cộng sự khảo sát việc chuyển tri thức từ ảnh mô phỏng sang ảnh thật bằng cách thay đổi tham số kết xuất trong huấn luyện~\cite{tobin2017randomization}. RoboTwin~2.0, dựng trên bộ mô phỏng SAPIEN, sinh dữ liệu thao tác và ngẫu nhiên hóa theo nhiều chiều, gồm vật gây nhiễu, ánh sáng, nền cảnh, chiều cao bàn và ngôn ngữ~\cite{chen2025robotwin,xiang2020sapien}.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{robotwin-randomization.jpg}
+\caption[Ngẫu nhiên hóa miền trong RoboTwin~2.0]{Ngẫu nhiên hóa miền trong RoboTwin~2.0: cùng một tác vụ được dựng lại với vật cản, ánh sáng, chiều cao bàn, nền và câu lệnh khác nhau, dùng thư viện khoảng 11.000 mẫu vân bề mặt. Nguồn:~\cite{chen2025robotwin}.}
+\label{fig:robotwin-randomization}
+\end{figure}
 
 Mỗi chiều ngẫu nhiên hóa thử thách một khâu khác nhau của hệ thống. Thay đổi kết cấu bàn, bóng đổ, tư thế camera và thuộc tính cảm biến chủ yếu kiểm tra độ nhạy với ảnh đầu vào, trong khi thay đổi hình học vật và tâm khay tác động thêm đến vị trí tiếp xúc và khả năng thả vật. Lệch camera tác động cùng lúc lên ảnh và lên phép quy chiếu tọa độ. Chẳng hạn, TinyVLA được thử khi thay góc nhìn và khi đưa vật gây nhiễu vào cảnh~\cite{wen2025tinyvla}, một thiết kế đánh giá gần với bài toán phân loại thực tế, nơi vật ngoài yêu cầu luôn có mặt trong vùng thao tác. Tuy nhiên, một kết quả tốt khi chỉ đổi ảnh quan sát chưa cho biết sai số định vị sẽ ra sao khi camera dời chỗ và phép biến đổi từ camera về đế robot bị lệch. Khi một nhóm cảnh thay nhiều yếu tố cùng lúc, tỷ lệ hoàn thành mô tả cả tổ hợp đó; muốn biết một yếu tố ảnh hưởng thế nào, cần một phép thử ghép cặp giữ nguyên bố cục và câu lệnh, chỉ đổi điều kiện cần kiểm, rồi chấm riêng các pha chọn, nhấc và đặt.
 
@@ -101,42 +167,14 @@ Hai ràng buộc từ Bảng~\ref{tab:vla-survey}, quy mô mô hình và việc 
 
 ACT~\cite{zhao2023act} giữ một vai trò khác: vì không nhận câu lệnh, nó là đối chứng không dùng ngôn ngữ. Nếu một VLA chọn đúng vật không thường xuyên hơn ACT thì VLA đó chưa thực sự dùng câu lệnh. Tuy vậy, khi hệ ACT và hệ VLA dùng đầu ra hoặc bộ điều khiển khác nhau, chênh lệch tỷ lệ thành công giữa chúng chỉ là so sánh toàn hệ thống. Muốn tách riêng phần hiểu câu lệnh, phép kiểm phải hoán đổi mục tiêu trên cùng ảnh, giữ nguyên bố cục và tham số điều khiển, rồi đo vật và khay được chọn theo từng lệnh.
 
-Ngoài việc chọn mô hình nền, cách biểu diễn hành động quyết định phần việc mô hình phải học và phần việc bộ điều khiển đảm nhận. Nếu mô hình phát một đoạn mục tiêu khớp, dữ liệu minh họa phải mang thông tin về các khớp và tần số phát lệnh của tay máy dùng trong huấn luyện. Bù lại, một đoạn dự đoán có thể mô tả trọn quá trình đưa kẹp tới vật và đóng kẹp qua nhiều bước, như cách ACT dự đoán đồng thời các hành động liên tiếp~\cite{zhao2023act}. Khi chạy trên một cấu hình khác, cần đối chiếu cách đoạn lệnh được chuẩn hóa, cách lấy phần hành động sẽ thực hiện và thời điểm quan sát lại. Nếu đầu ra là tư thế mục tiêu, mô hình vẫn phải xử lý ảnh và chỉ dẫn để xác định điểm gắp, hướng tiếp cận và đích đặt, nhưng việc điều phối từng khớp được chuyển sang khâu động học nghịch và lập quỹ đạo. Cách biểu diễn này phù hợp khi thao tác có đích hình học rõ, như đưa đầu kẹp đến vật rồi chuyển vật đến khay. Hạn chế của nó là một tư thế gắp có thể hợp lý về hình học cục bộ mà vẫn khó tiếp cận từ cấu hình hiện tại; hai dự đoán trùng điểm gắp có thể khác hướng tiếp cận và do đó để lại khoảng hở khác nhau với vật bên cạnh. Bảng~\ref{tab:intro-action-interface} tóm tắt hệ quả của ba kiểu đầu ra đối với phép kiểm tích hợp.
+Ngoài việc chọn mô hình nền, cách biểu diễn hành động quyết định phần việc mô hình phải học và phần việc bộ điều khiển đảm nhận. Nếu mô hình phát một đoạn mục tiêu khớp, dữ liệu minh họa phải mang thông tin về các khớp và tần số phát lệnh của tay máy dùng trong huấn luyện. Bù lại, một đoạn dự đoán có thể mô tả trọn quá trình đưa kẹp tới vật và đóng kẹp qua nhiều bước, như cách ACT dự đoán đồng thời các hành động liên tiếp~\cite{zhao2023act}. Khi chạy trên một cấu hình khác, cần đối chiếu cách đoạn lệnh được chuẩn hóa, cách lấy phần hành động sẽ thực hiện và thời điểm quan sát lại. Nếu đầu ra là tư thế mục tiêu, mô hình vẫn phải xử lý ảnh và chỉ dẫn để xác định điểm gắp, hướng tiếp cận và đích đặt, nhưng việc điều phối từng khớp được chuyển sang khâu động học nghịch và lập quỹ đạo. Cách biểu diễn này phù hợp khi thao tác có đích hình học rõ, như đưa đầu kẹp đến vật rồi chuyển vật đến khay. Hạn chế của nó là một tư thế gắp có thể hợp lý về hình học cục bộ mà vẫn khó tiếp cận từ cấu hình hiện tại; hai dự đoán trùng điểm gắp có thể khác hướng tiếp cận và do đó để lại khoảng hở khác nhau với vật bên cạnh. Khi thay tay máy, mỗi kiểu đầu ra đòi hỏi kiểm tra một điều khác nhau: với mã hành động rời rạc là thang đo, hệ tọa độ và ý nghĩa từng chiều; với đoạn lệnh liên tục là tần số phát lệnh, phản hồi và khả năng bám chuyển động; với tư thế gắp và đặt là hiệu chuẩn, khả năng lập quỹ đạo và tiếp xúc với vật thật.
 
-\begin{table}[!htbp]
-\centering
-\caption{Hệ quả của cách biểu diễn hành động đối với phép kiểm tích hợp.}
-\label{tab:intro-action-interface}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.28\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Dữ liệu qua giao diện} & \textbf{Có thể kiểm tra trực tiếp} & \textbf{Cần kiểm tra thêm khi thay tay máy} \\
-\midrule
-Mã hành động rời rạc & Giá trị hành động sau giải mã theo quy ước huấn luyện. & Thang đo, hệ tọa độ và ý nghĩa từng chiều. \\ \addlinespace[0.5em]
-Đoạn lệnh điều khiển liên tục & Các giá trị trong đoạn và thời điểm dùng quan sát tiếp theo. & Tần số phát lệnh, phản hồi và khả năng bám chuyển động. \\ \addlinespace[0.5em]
-Tư thế gắp và đặt & Vị trí, hướng và đích trong hệ tọa độ tác vụ. & Hiệu chuẩn, khả năng lập quỹ đạo và tiếp xúc với vật thật. \\
-\bottomrule
-\end{tabularx}
-\end{table}
+Điều này cũng giải thích vì sao phép chấm phải xét cả điểm và hướng mà mô hình dự đoán lẫn đường chuyển động mà bộ điều khiển tìm được. Nếu chỉ ghi khoảng cách giữa hai điểm, sai số hướng bị bỏ qua; nếu chỉ ghi trạng thái cuối, chọn sai mục tiêu và đoạn chuyển động không thực hiện được trông giống nhau. Phép đo theo tư thế vì vậy dùng để kiểm tra đầu ra học được, còn vị trí vật ở cuối lượt dùng để chấm kết quả của cả hệ thống.
 
-Bảng~\ref{tab:intro-action-interface} cũng cho thấy vì sao phép chấm phải xét cả điểm và hướng mà mô hình dự đoán lẫn đường chuyển động mà bộ điều khiển tìm được. Nếu chỉ ghi khoảng cách giữa hai điểm, sai số hướng bị bỏ qua; nếu chỉ ghi trạng thái cuối, chọn sai mục tiêu và đoạn chuyển động không thực hiện được trông giống nhau. Phép đo theo tư thế vì vậy dùng để kiểm tra đầu ra học được, còn vị trí vật ở cuối lượt dùng để chấm kết quả của cả hệ thống.
+Từ các phân tích trên, nhóm cân nhắc ba phương án đặt ranh giới giữa mô hình và bộ điều khiển. Phương án thứ nhất học đoạn lệnh khớp bằng ACT: lệnh khớp gần với đầu vào của bộ điều khiển, nhưng ACT không dùng ngôn ngữ nên chỉ dùng được làm đối chứng. Phương án thứ hai học đoạn dịch chuyển đầu kẹp bằng SmolVLA: chính sách cập nhật thao tác theo ảnh và trạng thái qua từng đoạn, nhưng cần thống nhất hệ trục, đơn vị, trạng thái gốc, tần số và cách ghép hành động, và việc phát lại quỹ đạo thành công không bảo đảm mô hình sinh được đúng quỹ đạo. Phương án thứ ba dự đoán vùng và tư thế từ ảnh cùng câu lệnh rồi thực thi bằng động học nghịch: chọn vật, chọn khay, tư thế và chuyển động được kiểm tra riêng, đổi lại hệ phụ thuộc vào chất lượng vùng đề xuất, hiệu chuẩn tọa độ và khả năng lập đường đi ở vùng biên hoặc vùng đông.
 
-Từ các phân tích trên, nhóm cân nhắc ba phương án đặt ranh giới giữa mô hình và bộ điều khiển, so sánh trong Bảng~\ref{tab:bg-design-options}.
-
-\begin{table}[H]
-\centering
-\caption{Các phương án được khảo sát theo điểm giao giữa mô hình và bộ điều khiển.}
-\label{tab:bg-design-options}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.23\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Phương án} & \textbf{Lợi ích} & \textbf{Hạn chế quan sát hoặc ràng buộc triển khai} \\
-\midrule
-Học đoạn lệnh khớp bằng ACT & Lệnh khớp gần với đầu vào của bộ điều khiển, hỗ trợ học bắt chước theo đoạn. & Bản thử không dùng ngôn ngữ, nên không chọn được vật theo câu lệnh; chỉ dùng được làm đối chứng. \\ \addlinespace[0.5em]
-Học đoạn dịch chuyển đầu kẹp bằng SmolVLA & Chính sách có thể cập nhật thao tác theo ảnh và trạng thái qua từng đoạn. & Cần thống nhất hệ trục, đơn vị, trạng thái gốc, tần số và cách ghép hành động. Khả năng phát lại quỹ đạo không bảo đảm mô hình sinh được đúng quỹ đạo. \\ \addlinespace[0.5em]
-Dự đoán vùng và tư thế từ ảnh cùng câu lệnh, thực thi bằng động học nghịch & Có thể kiểm tra riêng chọn vật, chọn khay, tư thế và chuyển động. Bộ điều khiển vận hành từ trạng thái khớp đo. & Phụ thuộc chất lượng vùng đề xuất, hiệu chuẩn tọa độ, hình học và khả năng lập đường đi ở vùng biên hoặc vùng đông. \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-Hạn chế ở hàng thứ hai cho thấy hai vấn đề thường bị gộp làm một: khâu thực thi có đúng không, và mô hình có sinh được hành động đúng không. Phép kiểm khâu điều khiển ở Mục~\ref{sec:e2e-rounds} tách được hai vấn đề này. Các quỹ đạo đã biết, khi phát lại qua cùng đường thực thi, đều hoàn thành; nhưng khi thay chúng bằng hành động do mô hình sinh trong cùng nhánh thử, không lượt nào trong tám lượt ghép cặp hoàn thành. Phép so này dựa trên các phiên phát triển có điều kiện riêng, nên chỉ đủ để định hướng thiết kế. Phương án thứ ba được chọn cho ứng dụng nghiệm thu vì nó kiểm tra được cả hai bước và chỉ ra lỗi phát sinh ở đâu.
+Hạn chế của phương án thứ hai cho thấy hai vấn đề thường bị gộp làm một: khâu thực thi có đúng không, và mô hình có sinh được hành động đúng không. Phép kiểm khâu điều khiển ở Mục~\ref{sec:e2e-rounds} tách được hai vấn đề này. Các quỹ đạo đã biết, khi phát lại qua cùng đường thực thi, đều hoàn thành; nhưng khi thay chúng bằng hành động do mô hình sinh trong cùng nhánh thử, không lượt nào trong tám lượt ghép cặp hoàn thành. Phép so này dựa trên các phiên phát triển có điều kiện riêng, nên chỉ đủ để định hướng thiết kế. Phương án thứ ba được chọn cho ứng dụng nghiệm thu vì nó kiểm tra được cả hai bước và chỉ ra lỗi phát sinh ở đâu.
 
 Phương án thứ ba vẫn dùng lại một phần của VLA. Khi chỉ bộ mã hóa đa phương thức của SmolVLA được kế thừa, còn nhánh dự đoán tư thế và nhánh xử lý thuộc tính được thích nghi cho bài toán trên bàn, kết quả của hệ là bằng chứng về toàn bộ chuỗi khâu đã tích hợp, không phải về riêng bộ mã hóa. Muốn đo riêng lợi ích của bộ mã hóa đa phương thức thì phải thiết kế thêm một phép so dùng cùng vùng ứng viên, dữ liệu huấn luyện và bộ điều khiển.
+
+Chương này đã giải thích VLA là gì, đặt ứng dụng dựa trên VLA cạnh ứng dụng truyền thống, và phân tích ba cách tổ chức đầu ra hành động. Hai ràng buộc của đề tài, GPU 6~GB và một tay máy chưa có trong dữ liệu công khai, dẫn tới việc chọn SmolVLA làm mô hình nền và thử hai mức tích hợp: tinh chỉnh đầu cuối, và hệ phân rã chỉ giữ lại bộ mã hóa của VLA. Chương~\ref{sec:architecture} chuyển lựa chọn này thành kiến trúc cụ thể của ứng dụng.
