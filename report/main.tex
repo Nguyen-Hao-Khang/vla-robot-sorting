@@ -33,17 +33,16 @@
 \input{chapters/00-abstract}
 \pagebreak
 
-\vspace*{3.25cm}
 \tableofcontents
 \pagebreak
 
 \printunsrtglossary[type={abbreviations}, title={Danh mục từ viết tắt}]
 \pagebreak
 
-\vspace*{3.25cm}
+\phantomsection\addcontentsline{toc}{section}{Danh sách bảng}
 \listoftables
 \clearpage
-\vspace*{3.25cm}
+\phantomsection\addcontentsline{toc}{section}{Danh sách hình vẽ}
 \listoffigures
 \pagebreak
 
@@ -61,6 +60,9 @@
 
 \clearpage
 \markboth{Tài liệu tham khảo}{}
+\phantomsection\addcontentsline{toc}{section}{Tài liệu tham khảo}
+\let\reportoldbibitem\bibitem
+\renewcommand{\bibitem}{\setlength{\itemsep}{2pt}\reportoldbibitem}
 \bibliographystyle{ieeetr}
 \bibliography{references}
 

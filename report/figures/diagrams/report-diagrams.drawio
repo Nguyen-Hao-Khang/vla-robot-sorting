@@ -217,7 +217,7 @@
         <mxCell id="du-lieu-danh-gia-7" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#FFFFFF;fontFamily=Times New Roman;fontSize=16;" value="Đánh giá vòng kín&lt;br&gt;trên tập TEST (mỗi lượt&lt;br&gt;một dòng JSONL)" vertex="1">
           <mxGeometry height="84" width="230" y="140" as="geometry" />
         </mxCell>
-        <mxCell id="du-lieu-danh-gia-8" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#FFFFFF;fontFamily=Times New Roman;fontSize=16;" value="Phân tích trên Colab&lt;br&gt;(Wilson, Newcombe,&lt;br&gt;Fisher, McNemar)" vertex="1">
+        <mxCell id="du-lieu-danh-gia-8" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#FFFFFF;fontFamily=Times New Roman;fontSize=16;" value="Phân tích trên Colab&lt;br&gt;(Wilson, McNemar)" vertex="1">
           <mxGeometry height="84" width="230" y="280" as="geometry" />
         </mxCell>
         <mxCell id="du-lieu-danh-gia-9" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;strokeColor=#000000;fillColor=#FFFFFF;fontFamily=Times New Roman;fontSize=16;" value="Bảng và hình&lt;br&gt;trong báo cáo" vertex="1">

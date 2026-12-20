@@ -40,18 +40,186 @@ Trong LeRobot, số bước và lịch tốc độ học được đếm theo t�
 Tập dữ liệu ghép được tạo từ năm tập nguồn ở Bảng~\ref{tab:e2e-datasets} bằng hàm gộp tập dữ liệu của LeRobot. Tệp \texttt{meta/sources.json} trong tập ghép ghi danh sách nguồn.
 
 \subsection{Nhánh dự đoán tư thế của hệ phân rã}
-\noindent\begin{tabularx}{\linewidth}{@{}p{.25\linewidth}X@{}}
-\toprule
-Bộ trích đặc trưng & bộ mã hóa SmolVLA delta-EEF, giữ cố định \\
-Bộ tối ưu & AdamW, tốc độ học $2\times10^{-3}$, suy giảm $0{,}02$ \\
-Batch, cắt gradient & 16; chuẩn 3,0 \\
-Hàm mất mát & entropy chéo (chọn vùng) + $0{,}5\times$ Smooth L1 ($\beta=0{,}6$; trọng số 1,5/1,5/1,0 vị trí, 0,45 hướng) \\
- & + $0{,}65\times$ entropy chéo nhị phân (thuộc tính phụ) \\
-Dữ liệu & 67 mẫu khớp tham số, 14 mẫu chọn checkpoint, 80 mẫu giữ riêng \\
-\bottomrule
-\end{tabularx}
+Các tham số huấn luyện, bộ trích đặc trưng, hàm mất mát và kích thước tập dữ liệu của nhánh dự đoán tư thế được tổng hợp đầy đủ ở phần trên của Bảng~\ref{tab:pose-exec-params}.
 
 \subsection{Mã nguồn và minh chứng}
 Mã nguồn của bản sao số, lớp an toàn, công cụ huấn luyện và hệ phân rã nằm trong kho mã của dự án (\url{https://github.com/Nguyen-Hao-Khang/vla-robot-sorting}). Mã của hệ phân rã ở thư mục \texttt{tools/modular} trùng từng byte với bản đã chạy các phiên trong Mục~\ref{sec:results}; tệp \texttt{EVALUATED.sha256} trong thư mục này khớp với tệp \texttt{IMPLEMENTATION.sha256} mà mỗi phiên ghi lại.
 
 Minh chứng được công bố công khai ở hai nơi. Bộ dữ liệu minh chứng (\url{https://huggingface.co/datasets/vla-robot-sorting/vla-robot-sorting-evidence}) gồm bản ghi của sáu phiên đánh giá dùng trong báo cáo, bộ công cụ để chạy lại các bộ kịch bản, notebook phân tích cùng dữ liệu của nó, và các notebook huấn luyện trên Colab. Mỗi tệp nén được đặt tên theo ngày và nội dung phiên; bên trong vẫn giữ tên thư mục gốc để đối chiếu với nhật ký. Thư mục Google Drive (\url{https://drive.google.com/drive/folders/1XNb0ZQDAFpIUJn1bMVvky85A24rWea5P}) chứa các notebook huấn luyện SmolVLA và Evo-1 để mở trực tiếp trên Colab.
+
+\subsection{Bảng tham số và số liệu chi tiết}
+\label{app:tables}
+Các bảng dưới đây ghi tham số và số liệu chi tiết được dẫn trong thân báo cáo. Thân báo cáo chỉ giữ những con số cần cho lập luận; các bảng ở đây cho phép dựng lại cấu hình và kiểm tra lại từng số đo.
+
+\begin{table}[H]
+\centering
+\caption[Phép đo sàng lọc mô hình nền]{Phép đo sàng lọc mô hình nền (12--15/11/2026); thời gian sinh một đoạn 50 hành động đo trên GTX 1660 Ti.}
+\label{tab:e2e-screening}
+\begin{tabularx}{\linewidth}{@{}Xrrr@{}}
+\toprule
+\textbf{Phép đo} & \textbf{SmolVLA} & \textbf{Evo-1} & \textbf{ACT} \\
+\midrule
+Số tham số (tổng / được huấn luyện) & 0,45 / 0,10 tỷ & 0,78 / 0,12 tỷ & -- \\
+100 bước huấn luyện trên GTX 1660 Ti & đạt, 2,3 GB & hết bộ nhớ & -- \\
+Bộ nhớ đỉnh khi huấn luyện trên T4, batch 8 & 3,9 GB & 5,6 GB & -- \\
+Thời gian sinh một đoạn & 0,68--0,78 s & 4,8--5,4 s & 0,10 s \\
+Bộ nhớ GPU khi suy luận & 1,0 GB & 2,0--3,4 GB & 0,2 GB \\
+Số token trên một từ tiếng Việt (80 câu) & 3,23 & 1,34 & -- \\
+Số token trên một từ tiếng Anh & 1,15 & 1,14 & -- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Thời gian xử lý một yêu cầu trong tiến trình suy luận, tính trên 133 yêu cầu có trả về tư thế (đơn vị ms, chạy trên CPU).}
+\label{tab:modular-latency}
+\begin{tabularx}{\linewidth}{@{}Xrrr@{}}
+\toprule
+\textbf{Khâu} & \textbf{Trung vị} & \textbf{P90} & \textbf{Lớn nhất} \\
+\midrule
+Phân tích câu lệnh & 0,9 & 1,0 & 1,3 \\
+Chuẩn bị ảnh & 3,6 & 4,1 & 7,9 \\
+Đề xuất vùng & 62,7 & 96,6 & 127,1 \\
+Chọn vật và khay theo thuộc tính & 5,8 & 15,9 & 94,6 \\
+Nhánh dự đoán tư thế (gồm bộ mã hóa SmolVLA) & 1195,1 & 1253,3 & 1326,2 \\
+Hiệu chỉnh hình học & 5,2 & 9,0 & 13,3 \\
+\midrule
+Cả yêu cầu & 1283,1 & 1347,8 & 1426,0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Tham số của khâu đề xuất vùng, bộ thuộc tính và bộ chọn.}
+\label{tab:modular-params}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.27\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Tham số} & \textbf{Giá trị} \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Đề xuất vùng gắp}} \\ \addlinespace[0.5em]
+Mặt phẳng chiếu, vùng làm việc & $z=0{,}76$~m; $|x|\le0{,}260$~m, $-0{,}109\le y\le0{,}175$~m \\ \addlinespace[0.5em]
+Ngưỡng tiền cảnh (LAB 8 bit) & $\lVert\Delta(L,a,b)\rVert\ge20$ hoặc $\lVert\Delta(a,b)\rVert\ge13$; không làm mịn \\ \addlinespace[0.5em]
+Thành phần liên thông & 8 lân cận; 24--3200 điểm ảnh; cạnh ngắn $\ge4$ điểm ảnh \\ \addlinespace[0.5em]
+Tách vật chạm nhau & lõi cách biên $\ge4$ điểm ảnh, diện tích lõi $\ge8$; 2--4 lõi cách nhau $\ge11$ điểm ảnh; mỗi phần $\ge35$ điểm ảnh \\ \addlinespace[0.5em]
+Vùng cuối & 24--1050 điểm ảnh; cạnh $\ge3$ điểm ảnh \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Đề xuất khay}} \\ \addlinespace[0.5em]
+Bản đồ biên & Gauss $3\times3$; Sobel trên ba kênh LAB; giãn $3\times3$ \\ \addlinespace[0.5em]
+Mẫu và lưới dịch & 3 kiểu viền $\times$ 2 độ sâu; $\delta x$ bước 8~mm trong $\pm16$~mm, $\delta y$ bước 6~mm trong $\pm12$~mm; $\ge95\%$ điểm viền trong ảnh \\ \addlinespace[0.5em]
+Ngưỡng nhận khay; ô thả & $e\ge2{,}0$; ô thả tại $\pm25$~mm ($\pm35$~mm với khay chữ nhật) \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Đặc trưng vùng (số chiều)}} \\ \addlinespace[0.5em]
+Vật & màu 9; kích cỡ 4 (rộng, cao, tỷ số cạnh, điền đầy); hình dạng 17 \\ \addlinespace[0.5em]
+Khay & màu 9 (nửa trung tâm); kiểu viền 17; độ sâu 18 (thêm tọa độ $y$) \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Bộ phân loại thuộc tính}} \\ \addlinespace[0.5em]
+Ridge nhân RBF & $\lambda=0{,}15$; $h=\max(0{,}2;\ 0{,}48\cdot\operatorname{median} d)$, giá trị lưu 0,715--0,829; hệ số trước softmax 6 \\ \addlinespace[0.5em]
+Số lớp & màu vật 7, hình dạng 5, kích cỡ 2; màu khay 4, kiểu viền 3, độ sâu 2 \\ \addlinespace[0.5em]
+Dữ liệu bộ gốc & 81 ảnh, 39 bố cục; 266 vùng gắp, 207 vùng khay; nhãn vật trong 20~mm \\ \addlinespace[0.5em]
+Dữ liệu bộ thích nghi & 98 bố cục khớp, 56 bố cục kiểm định; 517 vùng gắp, 242 vùng khay; nhãn trong 17~mm (vật), 24~mm (khay) \\ \addlinespace[0.5em]
+Trộn & $p=0{,}35\,p_{\text{gốc}}+0{,}65\,p_{\text{thích nghi}}$; viền và độ sâu khay: $0{,}12$ học $+\ 0{,}88$ mẫu viền \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Bộ chọn}} \\ \addlinespace[0.5em]
+Điểm vùng & cực tiểu xác suất trên các thuộc tính được nêu \\ \addlinespace[0.5em]
+Ngưỡng & chấp nhận 0,60 (gắp), 0,48 (khay); mơ hồ khi hơn một vùng $\ge0{,}38$; dưới ngưỡng: mơ hồ nếu điểm cao nhất $\ge0{,}30$ \\ \addlinespace[0.5em]
+Từ chỉ phía & vùng đầu $\ge0{,}60$ và cách vùng kế tiếp $\ge35$~mm theo $x$ \\ \addlinespace[0.5em]
+Lệnh gom & tối đa 6 vòng; bỏ vùng cách vị trí đã gắp $\le24$~mm; khay dời $>45$~mm thì dừng; ô thả mới cách ô đã dùng $>25$~mm; tối đa 3 lần chọn lại khi không có nghiệm IK \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Các hiệu chỉnh hình học theo thứ tự áp dụng.}
+\label{tab:geom-refiners}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.17\linewidth}>{\raggedright\arraybackslash}p{.21\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{.24\linewidth}@{}}
+\toprule
+\textbf{Vật} & \textbf{Điều kiện} & \textbf{Mẫu, lưới góc, ngưỡng} & \textbf{Phần tư thế thay đổi} \\
+\midrule
+Lăng trụ nằm (``mái'') & cờ cảnh có lăng trụ đo đạc; hộp 9--42 điểm ảnh & tam giác nửa đáy 20 hoặc 30~mm, dày 30~mm; bước 5°; IoU $\ge0{,}86$ và hơn mẫu hộp, lập phương, bán trụ ít nhất 0,012 & chỉ khi dịch $\le16$~mm: $x,y$ theo tâm khớp, $z=0{,}752$~m, hướng mới \\ \addlinespace[0.5em]
+Hộp chữ nhật nhỏ & $p(\text{hộp})\ge0{,}80$ & mẫu $30\times15\times30$~mm; bước 5°; IoU $\ge0{,}88$; dịch $\le16$~mm & chỉ khi hướng kẹp khớp được lệch hơn 25° so với hướng học được: $x,y$ theo tâm khớp, hướng mới \\ \addlinespace[0.5em]
+Khối bán trụ & $p(\text{bán trụ})\ge0{,}75$ & bán kính 17,5~mm, dày 30~mm; 0--175° bước 5°; IoU $\ge0{,}85$; dịch $\le20$~mm & $x,y$ theo tâm khớp; $z$ bằng trung vị $z$ gắp bán trụ trong tập huấn luyện; hướng mới (dự phòng nghiêng 55° và 85°) \\ \addlinespace[0.5em]
+Lăng trụ đứng & $p(\text{lăng trụ})\ge0{,}60$ & tam giác đều bán kính ngoại tiếp 24,2 hoặc 30~mm, cao 30~mm; 0--117° bước 3°; IoU $\ge0{,}82$; dịch $\le25$~mm & chỉ hướng; ba góc kẹp cách nhau 60° xếp theo độ gần hướng học được \\ \addlinespace[0.5em]
+Hộp chữ nhật lớn & khi bước trước không áp dụng; $p(\text{hộp})\ge0{,}60$ & mẫu $30\times15\times30$ và $60\times30\times15$~mm; bước 5°; mẫu lớn thắng với IoU $\ge0{,}80$; dịch $<22$~mm & chỉ hướng \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Tham số của nhánh dự đoán tư thế và khâu thực thi.}
+\label{tab:pose-exec-params}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.27\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Tham số} & \textbf{Giá trị} \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Nhánh dự đoán tư thế}} \\ \addlinespace[0.5em]
+Bộ mã hóa & SmolVLA delta-EEF vòng 3, giữ cố định; SmolVLM2-500M, 16 lớp; ảnh đệm $512\times512$; câu tối đa 64 token \\ \addlinespace[0.5em]
+Đầu vào & chỉ camera tổng quan; ảnh 960, mô tả cục bộ 101, câu lệnh 1920, băm n-gram 512, cờ thuộc tính 13 (gắp) / 12 (đặt) \\ \addlinespace[0.5em]
+Kiến trúc & độ rộng 24; MLP vùng $226\to64\to24$; truy vấn $48\to24$; xếp hạng $72\to24\to1$; tư thế $96\to48\to6$; dropout 0,15 và 0,10; không có cơ chế chú ý \\ \addlinespace[0.5em]
+Tham số huấn luyện được & 130\,368 \\ \addlinespace[0.5em]
+Đầu ra & $x,y$: độ dịch so với tâm vùng; $z$ và véc-tơ quay: tuyệt đối; chuẩn hóa với độ lệch chuẩn tối thiểu 6~mm, 6~mm, 8~mm, 0,22; 0,22; 0,22~rad \\ \addlinespace[0.5em]
+Mất mát & CE $+\ 0{,}5\cdot$SmoothL1($\beta=0{,}6$; trọng số 1,5; 1,5; 1,0; 0,45; 0,45; 0,45) $+\ 0{,}65\cdot$BCE thuộc tính \\ \addlinespace[0.5em]
+Tối ưu & AdamW, $2\times10^{-3}$, suy giảm 0,02, batch 16, cắt gradient 3,0; tối đa 64 epoch, dừng sớm sau 20; seed 4408 \\ \addlinespace[0.5em]
+Dữ liệu và lần chạy & 67 mẫu khớp, 14 mẫu (7 bố cục) chọn checkpoint, 80 mẫu (42 bố cục) giữ riêng; ghép vùng trong 25~mm (gắp), 35~mm (đặt); 31 epoch, giữ epoch 11; 80,7~s, bộ nhớ GPU đỉnh 1801,4~MiB \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Thực thi}} \\ \addlinespace[0.5em]
+Động học nghịch & bình phương tối thiểu tắt dần, $\lambda=10^{-4}$; trọng số tác vụ 1; 1; 1; 0,3; 0,3; 0,3; bước tối đa 0,25~rad; giới hạn khớp thu hẹp 0,005~rad; 45 vòng lặp \\ \addlinespace[0.5em]
+Nội suy Descartes & đường thẳng và slerp; bước $\le8$~mm hoặc $\le0{,}055$~rad; mỗi điểm sai số $\le3$~mm, $\le0{,}03$~rad, bước khớp $\le0{,}25$~rad \\ \addlinespace[0.5em]
+Độ cao & vận chuyển: bàn $+\ 0{,}19$~m, nghiêng 40°; khoảng hở trên vật 70, 60, 50, 45~mm \\ \addlinespace[0.5em]
+Giới hạn điểm cuối & $|x|\le0{,}31$~m; $-0{,}245\le y\le0{,}19$~m; bàn $+\ 0{,}005\le z\le$ bàn $+\ 0{,}18$~m \\ \addlinespace[0.5em]
+Nhịp và giới hạn động & 15~Hz; đa thức bậc năm; $|\dot q|\le1{,}0$~rad/s, $|\ddot q|\le4{,}0$~rad/s²; tối đa 60~s mỗi lượt \\ \addlinespace[0.5em]
+Kẹp & lệnh chuẩn hóa (1 mở, 0 đóng); giữ 14 khung khi đóng, 15 khung khi mở \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{2.5pt}
+\caption[Kết quả từng cặp trong phép đối chứng RGB]{Kết quả từng cặp trong phép đối chứng RGB; mỗi mã C01--C30 là một bố cục với câu lệnh và mục tiêu trùng khóa. 1: hoàn thành, 0: trượt; sai khác ảnh tính trên thang 0--255.}
+\label{tab:rgb-pairs}
+\begin{tabular}{@{}lrrrr@{\hspace{1.0em}}lrrrr@{}}
+\toprule
+\textbf{Cặp} & \textbf{Thích nghi} & \textbf{Gốc} & \textbf{Sai khác} & \textbf{Trùng mã băm} & \textbf{Cặp} & \textbf{Thích nghi} & \textbf{Gốc} & \textbf{Sai khác} & \textbf{Trùng mã băm} \\
+\midrule
+C01 & 1 & 1 & 0,0021 & Không & C16 & 1 & 0 & 0,0067 & Không \\
+C02 & 1 & 0 & 0,0001 & Không & C17 & 1 & 0 & 0,0016 & Không \\
+C03 & 0 & 0 & 0,0013 & Không & C18 & 1 & 0 & 0,0016 & Không \\
+C04 & 1 & 1 & 0,0039 & Không & C19 & 0 & 0 & 0,0026 & Không \\
+C05 & 1 & 0 & 0,0069 & Không & C20 & 1 & 0 & 0,0005 & Không \\
+C06 & 1 & 0 & 0,0055 & Không & C21 & 1 & 0 & 0,0074 & Không \\
+C07 & 1 & 0 & 0,0036 & Không & C22 & 1 & 1 & 0,0034 & Không \\
+C08 & 0 & 0 & 0,0045 & Không & C23 & 1 & 0 & 0,0003 & Không \\
+C09 & 1 & 0 & 0,0003 & Không & C24 & 1 & 0 & 0,0000 & Có \\
+C10 & 1 & 0 & 0,0036 & Không & C25 & 1 & 0 & 0,0002 & Không \\
+C11 & 1 & 0 & 0,0033 & Không & C26 & 1 & 0 & 0,0000 & Có \\
+C12 & 1 & 0 & 0,0046 & Không & C27 & 1 & 0 & 0,0021 & Không \\
+C13 & 1 & 0 & 0,0004 & Không & C28 & 1 & 1 & 0,0035 & Không \\
+C14 & 0 & 0 & 0,0028 & Không & C29 & 1 & 0 & 0,0024 & Không \\
+C15 & 1 & 0 & 0,0038 & Không & C30 & 1 & 1 & 0,0020 & Không \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Sai số tư thế so với tham chiếu ở phép kiểm giữ riêng. P90 là phân vị 90 của sai số $xy$.}
+\label{tab:offline-pose}
+\begin{tabularx}{\linewidth}{@{}Xrrrrr@{}}
+\toprule
+\textbf{Pha} & \textbf{Số mẫu} & \textbf{Trung vị $xy$ (mm)} & \textbf{P90 $xy$ (mm)} & \textbf{Trung vị $|z|$ (mm)} & \textbf{Góc trung vị ($^\circ$)} \\
+\midrule
+Gắp & 80 & 5 & 234 & 1 & 30 \\
+Đặt & 80 & 47 & 294 & 8 & 31 \\
+\bottomrule
+\end{tabularx}
+\end{table}

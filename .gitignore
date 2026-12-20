@@ -18,6 +18,8 @@ Thumbs.db
 
 # Large binaries
 *.pdf
+!report/figures/diagrams/*.pdf
+!report/figures/plots/*.pdf
 *.zip
 
 # Local simulator/vendor checkouts should not be vendored accidentally.
