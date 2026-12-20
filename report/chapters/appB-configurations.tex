@@ -160,7 +160,7 @@ Hộp chữ nhật lớn & khi bước trước không áp dụng; $p(\text{hộ
 \textbf{Tham số} & \textbf{Giá trị} \\
 \midrule
 \multicolumn{2}{@{}l}{\emph{Nhánh dự đoán tư thế}} \\ \addlinespace[0.5em]
-Bộ mã hóa & SmolVLA delta-EEF vòng 3, giữ cố định; SmolVLM2-500M, 16 tầng; ảnh đệm $512\times512$; câu tối đa 64 token \\ \addlinespace[0.5em]
+Bộ mã hóa & SmolVLA delta-EEF vòng 3, giữ cố định; SmolVLM2-500M, 16 lớp; ảnh đệm $512\times512$; câu tối đa 64 token \\ \addlinespace[0.5em]
 Đầu vào & chỉ camera tổng quan; ảnh 960, mô tả cục bộ 101, câu lệnh 1920, băm n-gram 512, cờ thuộc tính 13 (gắp) / 12 (đặt) \\ \addlinespace[0.5em]
 Kiến trúc & độ rộng 24; MLP vùng $226\to64\to24$; truy vấn $48\to24$; xếp hạng $72\to24\to1$; tư thế $96\to48\to6$; dropout 0,15 và 0,10; không có cơ chế chú ý \\ \addlinespace[0.5em]
 Tham số huấn luyện được & 130\,368 \\ \addlinespace[0.5em]
